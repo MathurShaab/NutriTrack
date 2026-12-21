@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin &amp; Nutrition Console — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/skeleton.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="app-sidebar-mount"></div>
+    <div class="app-main">
+      <div id="mobile-topbar-mount"></div>
+      <main class="page-container">
+        <div class="page-header">
+          <div class="page-header-copy">
+            <h1>Admin &amp; Nutrition Console</h1>
+            <p>Manage food catalog items, diet tags, and registered member profiles.</p>
+          </div>
+          <div class="page-actions">
+            <button type="button" class="btn btn-primary" id="addFoodBtn">+ Add Food Item</button>
+          </div>
+        </div>
+
+        <section class="grid grid-4 mb-5" id="adminKPIs"></section>
+
+        <section class="card mb-5">
+          <div class="card-header flex-wrap">
+            <div class="segmented" id="adminTabs">
+              <button type="button" data-tab="foods" class="active">Food Database</button>
+              <button type="button" data-tab="users">Members</button>
+            </div>
+            <input type="search" class="form-input" id="adminSearch" placeholder="Search items…" style="max-width:260px;" />
+          </div>
+          <div class="table-wrap" id="adminTableHost"></div>
+        </section>
+      </main>
+      <div id="app-footer-mount"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    let appState = window.NT_API.loadState();
+    const isAdminUser = appState && appState.user && String(appState.user.role || 'user').toLowerCase() === 'admin';
+    if (!isAdminUser) {
+      document.querySelector('main.page-container').innerHTML = `
+        <div class="empty-state" style="max-width:480px;margin:80px auto;">
+          <div class="empty-state-icon">${window.NT_UI.ICONS.admin}</div>
+          <h3>Admin Access Required</h3>
+          <p>This console is restricted to the NutriTrack administrator account. Redirecting to your dashboard…</p>
+          <a href="dashboard.html" class="btn btn-primary mt-2">Back to Dashboard</a>
+        </div>
+      `;
+      setTimeout(() => window.location.replace('dashboard.html'), 900);
+      throw new Error('Admin access restricted');
+    }
+    window.NT_UI.mountAppShell('admin');
+    let activeTab = 'foods';
+
+    function render() {
+      const q = document.getElementById('adminSearch').value.trim().toLowerCase();
+      const vegCount = appState.foods.filter((f) => f.dietType === 'veg').length;
+      const activeFoods = appState.foods.filter((f) => f.status !== 'disabled').length;
+
+      document.getElementById('adminKPIs').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Registered Members</div><div class="kpi-value">${appState.adminUsers.length}</div><div class="kpi-meta">Active demo directory</div></div>
+        <div class="kpi-card"><div class="kpi-label">Food Database Items</div><div class="kpi-value">${appState.foods.length}</div><div class="kpi-meta">${activeFoods} active in planner</div></div>
+        <div class="kpi-card"><div class="kpi-label">Vegetarian Recipes</div><div class="kpi-value text-teal">${vegCount}</div><div class="kpi-meta">Veg / Egg / Non-Veg tagged</div></div>
+        <div class="kpi-card"><div class="kpi-label">Meal Logs Today</div><div class="kpi-value">${appState.mealLogs.length}</div><div class="kpi-meta">Synced locally</div></div>
+      `;
+
+      const host = document.getElementById('adminTableHost');
+      if (activeTab === 'foods') {
+        const rows = appState.foods.filter((f) => f.name.toLowerCase().includes(q) || f.category.toLowerCase().includes(q));
+        host.innerHTML = `
+          <table class="data-table">
+            <thead><tr><th>Food Item</th><th>Slot</th><th>Diet</th><th>Calories</th><th>Macros (P/C/F)</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${rows.map((f) => `
+                <tr>
+                  <td>
+                    <div class="flex items-center gap-3">
+                      <img src="${f.image}" class="table-thumb" alt="" />
+                      <div><div class="fw-600">${window.NT_UI.escapeHTML(f.name)}</div><div class="text-xs text-muted">${window.NT_UI.escapeHTML(f.category)}</div></div>
+                    </div>
+                  </td>
+                  <td class="text-xs">${f.mealSlot}</td>
+                  <td><span class="badge badge-neutral"><span class="diet-dot ${f.dietType}"></span>${window.NT_UI.dietLabel(f.dietType)}</span></td>
+                  <td class="num fw-600">${f.calories} kcal</td>
+                  <td class="num text-xs text-muted">${f.protein}g / ${f.carbs}g / ${f.fat}g</td>
+                  <td><span class="badge ${f.status === 'pending' ? 'badge-warning' : 'badge-success'}">${f.status === 'pending' ? 'Review' : 'Active'}</span></td>
+                  <td>
+                    <div class="flex gap-2">
+                      <button type="button" class="btn btn-secondary btn-sm" data-edit-food="${f.id}">Edit</button>
+                      <button type="button" class="btn btn-ghost btn-sm text-danger" data-del-food="${f.id}">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+        host.querySelectorAll('[data-edit-food]').forEach((b) => b.addEventListener('click', () => openFoodModal(appState.foods.find((x) => x.id === b.dataset.editFood))));
+        host.querySelectorAll('[data-del-food]').forEach((b) => b.addEventListener('click', async () => {
+          const res = await window.NT_API.request('admin.deleteFood', { id: b.dataset.delFood });
+          appState.foods = res.foods;
+          window.NT_UI.toast('Food deleted', 'info');
+          render();
+        }));
+      } else {
+        const users = appState.adminUsers.filter((u) => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+        host.innerHTML = `
+          <table class="data-table">
+            <thead><tr><th>Member</th><th>Email</th><th>Diet</th><th>Goal</th><th>Streak</th><th>Status</th></tr></thead>
+            <tbody>
+              ${users.map((u) => `
+                <tr>
+                  <td class="fw-600">${window.NT_UI.escapeHTML(u.name)}</td>
+                  <td class="text-xs text-muted">${window.NT_UI.escapeHTML(u.email)}</td>
+                  <td><span class="badge badge-neutral"><span class="diet-dot ${u.diet}"></span>${window.NT_UI.dietLabel(u.diet)}</span></td>
+                  <td>${u.goal}</td>
+                  <td class="num fw-600 text-teal">${u.streak} days</td>
+                  <td><span class="badge ${u.status === 'active' ? 'badge-success' : 'badge-warning'}">${u.status}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
+    function openFoodModal(food = null) {
+      window.NT_UI.openModal({
+        title: food ? 'Edit Food Item' : 'Add New Food Item',
+        bodyHTML: `
+          <div class="flex-col gap-3">
+            <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="afName" value="${food ? window.NT_UI.escapeHTML(food.name) : ''}" placeholder="e.g. Paneer Bhurji Wrap" /></div>
+            <div class="grid grid-2 gap-3">
+              <div class="form-group"><label class="form-label">Category</label><input class="form-input" id="afCat" value="${food ? window.NT_UI.escapeHTML(food.category) : 'Balanced Indian Meal'}" /></div>
+              <div class="form-group"><label class="form-label">Meal Slot</label><select class="form-select" id="afSlot">${window.NT_CONFIG.MEAL_SLOTS.map((s) => `<option ${food && food.mealSlot === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+              <div class="form-group"><label class="form-label">Diet Type</label><select class="form-select" id="afDiet"><option value="veg" ${food && food.dietType === 'veg' ? 'selected' : ''}>Vegetarian</option><option value="egg" ${food && food.dietType === 'egg' ? 'selected' : ''}>Eggetarian</option><option value="non_veg" ${food && food.dietType === 'non_veg' ? 'selected' : ''}>Non-Veg</option></select></div>
+              <div class="form-group"><label class="form-label">Calories</label><input class="form-input num" id="afCal" type="number" value="${food ? food.calories : 380}" /></div>
+            </div>
+            <div class="grid grid-3 gap-3">
+              <div class="form-group"><label class="form-label">Protein (g)</label><input class="form-input num" id="afP" type="number" value="${food ? food.protein : 22}" /></div>
+              <div class="form-group"><label class="form-label">Carbs (g)</label><input class="form-input num" id="afC" type="number" value="${food ? food.carbs : 44}" /></div>
+              <div class="form-group"><label class="form-label">Fat (g)</label><input class="form-input num" id="afF" type="number" value="${food ? food.fat : 11}" /></div>
+            </div>
+          </div>
+        `,
+        footerHTML: `<button type="button" class="btn btn-secondary" data-close-modal>Cancel</button><button type="button" class="btn btn-primary" id="saveAfBtn">Save Item</button>`
+      });
+      document.getElementById('saveAfBtn').addEventListener('click', async () => {
+        const res = await window.NT_API.request('admin.saveFood', {
+          id: food ? food.id : undefined,
+          name: document.getElementById('afName').value.trim() || 'Custom Dish',
+          category: document.getElementById('afCat').value.trim(),
+          mealSlot: document.getElementById('afSlot').value,
+          dietType: document.getElementById('afDiet').value,
+          calories: Number(document.getElementById('afCal').value) || 0,
+          protein: Number(document.getElementById('afP').value) || 0,
+          carbs: Number(document.getElementById('afC').value) || 0,
+          fat: Number(document.getElementById('afF').value) || 0,
+          status: 'active'
+        });
+        appState.foods = res.foods;
+        window.NT_UI.closeModal();
+        window.NT_UI.toast('Food database updated!', 'success');
+        render();
+      });
+    }
+
+    document.querySelectorAll('#adminTabs button').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#adminTabs button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        activeTab = b.dataset.tab;
+        render();
+      });
+    });
+    document.getElementById('adminSearch').addEventListener('input', render);
+    document.getElementById('addFoodBtn').addEventListener('click', () => openFoodModal(null));
+    render();
+  </script>
+</body>
+</html>

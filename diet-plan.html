@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indian 7-Day Diet Planner — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/skeleton.css" />
+  <style>
+    .diet-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color var(--duration-fast), transform var(--duration-fast);
+    }
+    .diet-card:hover { border-color: var(--color-primary-border); transform: translateY(-2px); }
+    .diet-media {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: var(--bg-surface-elevated);
+    }
+    .diet-media img { width: 100%; height: 100%; object-fit: cover; }
+    .diet-slot-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(16, 24, 36, 0.88);
+      backdrop-filter: blur(8px);
+      color: #f3f4f8;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .diet-portion-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(114, 85, 201, 0.92);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+    }
+    .diet-body { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); flex: 1; }
+    .macro-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .macro-mini {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xs);
+      padding: 6px 4px;
+      text-align: center;
+    }
+    .macro-mini .lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+    .macro-mini .val { font-size: var(--text-xs); font-weight: 700; color: var(--text-primary); }
+    .diet-day-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      margin-bottom: var(--space-5);
+    }
+    .target-why-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-3);
+      margin-bottom: var(--space-5);
+    }
+    @media (max-width: 960px) { .target-why-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="app-sidebar-mount"></div>
+    <div class="app-main">
+      <div id="mobile-topbar-mount"></div>
+      <main class="page-container">
+        <div class="page-header">
+          <div class="page-header-copy">
+            <h1>Weekly Indian Diet Planner</h1>
+            <p id="dietSubtitle">Personalized 7-day Indian meals scaled to your BMI, Body Fat %, BMR &amp; Goal.</p>
+          </div>
+          <div class="page-actions">
+            <select class="form-select" id="dietGoalSelect" style="width:auto;" aria-label="Fitness goal">
+              <option value="fat_loss">Fat Loss</option>
+              <option value="recomp">Body Recomp</option>
+              <option value="maintain">Fitness / Maintain</option>
+              <option value="lean_gain">Mass / Muscle Gain</option>
+            </select>
+            <select class="form-select" id="dietTypeSelect" style="width:auto;" aria-label="Diet preference">
+              <option value="veg">Vegetarian</option>
+              <option value="egg">Eggetarian</option>
+              <option value="non_veg">Non-Vegetarian</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" id="regenPlanBtn">Generate Plan</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">Download / Print</button>
+          </div>
+        </div>
+
+        <!-- Personalized Calculation Basis Strip -->
+        <section class="target-why-strip" id="targetWhyStrip"></section>
+
+        <div class="diet-day-bar">
+          <div class="flex gap-2 flex-wrap" id="dayTabs"></div>
+          <div class="flex items-center gap-4 text-xs text-muted">
+            <span class="flex items-center gap-1"><span class="diet-dot veg"></span>Vegetarian</span>
+            <span class="flex items-center gap-1"><span class="diet-dot egg"></span>Eggetarian</span>
+            <span class="flex items-center gap-1"><span class="diet-dot non_veg"></span>Non-Veg</span>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center mb-4 flex-wrap gap-3" id="daySummaryBar"></div>
+        <section class="grid grid-3" id="mealGrid"></section>
+      </main>
+      <div id="app-footer-mount"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    window.NT_UI.mountAppShell('diet-plan');
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    let activeDay = 'Mon';
+    let appState = null;
+
+    function showSkeleton() {
+      document.getElementById('mealGrid').innerHTML = window.NT_UI.skeletonMealCards(6);
+    }
+
+    function render() {
+      const user = appState.user;
+      const latestMs = (appState.measurements && appState.measurements[appState.measurements.length - 1]) || {};
+      const calc = window.NT_CALC.calcFullProfile({
+        gender: user.gender, age: user.age, heightCm: user.heightCm, weightKg: user.weightKg,
+        activityLevel: user.activityLevel, goal: user.goal,
+        neckCm: latestMs.neckCm, waistCm: latestMs.waistCm, hipsCm: latestMs.hipsCm,
+        bodyFatEstimate: user.bodyFatEstimate,
+        bodyFatSource: user.bodyFatSource || 'visual'
+      });
+
+      const meals = (appState.dietPlan && appState.dietPlan[activeDay]) || [];
+      document.getElementById('dietTypeSelect').value = user.dietPref;
+      document.getElementById('dietGoalSelect').value = user.goal || 'recomp';
+      document.getElementById('dietSubtitle').textContent = `Purely Indian ${window.NT_UI.dietLabel(user.dietPref)} chart tailored for ${calc.goal.label} — click any meal for full Indian recipe & portions.`;
+
+      // Target Basis Strip
+      document.getElementById('targetWhyStrip').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">BMI</div><div class="kpi-value" style="font-size:1.3rem;">${calc.bmi}</div><div class="kpi-meta">${calc.bmiCategory.label}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Body Fat</div><div class="kpi-value" style="font-size:1.3rem;">${calc.bodyFatPct}%</div><div class="kpi-meta">${calc.bodyFatMethod}</div></div>
+        <div class="kpi-card"><div class="kpi-label">BMR</div><div class="kpi-value" style="font-size:1.3rem;">${calc.bmr.toLocaleString()}</div><div class="kpi-meta">TDEE: ${calc.tdee.toLocaleString()} kcal</div></div>
+        <div class="kpi-card" style="border-color:var(--color-primary-border);background:var(--color-primary-soft);"><div class="kpi-label text-accent">Daily Target</div><div class="kpi-value" style="font-size:1.3rem;">${calc.targetCalories.toLocaleString()}</div><div class="kpi-meta">${calc.goal.label}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Macro Split</div><div class="fw-700 num text-sm mt-1">P ${calc.proteinG}g • C ${calc.carbsG}g • F ${calc.fatG}g</div><div class="kpi-meta">Fiber target: ${calc.fiberG}g</div></div>
+      `;
+
+      document.getElementById('dayTabs').innerHTML = DAYS.map((d) => `
+        <button type="button" class="chip ${d === activeDay ? 'active' : ''}" data-day="${d}">${d}</button>
+      `).join('');
+      document.querySelectorAll('[data-day]').forEach((btn) => {
+        btn.addEventListener('click', () => { activeDay = btn.dataset.day; render(); });
+      });
+
+      const tot = meals.reduce((a, m) => ({
+        cal: a.cal + m.calories, p: a.p + m.protein, c: a.c + m.carbs, f: a.f + m.fat,
+        done: a.done + (m.completed ? 1 : 0)
+      }), { cal: 0, p: 0, c: 0, f: 0, done: 0 });
+      const diff = tot.cal - calc.targetCalories;
+      const diffLabel = Math.abs(diff) <= 120
+        ? `<span class="badge badge-teal">Matches target (${diff >= 0 ? '+' : ''}${diff} kcal)</span>`
+        : `<span class="badge badge-warning">${diff >= 0 ? '+' : ''}${diff} kcal vs target</span>`;
+
+      document.getElementById('daySummaryBar').innerHTML = `
+        <div class="flex items-center gap-3 flex-wrap text-sm fw-600">
+          <span>${activeDay} Plan: <span class="num text-teal">${tot.cal.toLocaleString()} kcal</span> <span class="text-muted">• P ${tot.p}g • C ${tot.c}g • F ${tot.f}g</span></span>
+          ${diffLabel}
+        </div>
+        <span class="badge badge-success">${tot.done} / ${meals.length} Completed</span>
+      `;
+
+      document.getElementById('mealGrid').innerHTML = meals.map((m) => {
+        const srv = m.servings || 1;
+        const detailHref = `food-details.html?id=${m.foodId}&servings=${srv}`;
+        return `
+          <article class="diet-card fade-up">
+            <div class="diet-media">
+              <img src="${m.image}" alt="${window.NT_UI.escapeHTML(m.name)}" />
+              <span class="diet-slot-badge"><span class="diet-dot ${m.dietType}"></span>${m.slot}</span>
+              ${srv !== 1 ? `<span class="diet-portion-badge num">${srv}× portion</span>` : ''}
+            </div>
+            <div class="diet-body">
+              <a href="${detailHref}" class="fw-700 text-md" style="min-height:42px;">${window.NT_UI.escapeHTML(m.name)}</a>
+              <div class="text-xs text-muted">${m.serving ? `${srv}× (${window.NT_UI.escapeHTML(m.serving)})` : `${srv}× standard serving`}</div>
+              <div class="macro-mini-grid">
+                <div class="macro-mini"><div class="lbl">Kcal</div><div class="val num">${m.calories}</div></div>
+                <div class="macro-mini"><div class="lbl">Prot</div><div class="val num" style="color:var(--color-protein);">${m.protein}g</div></div>
+                <div class="macro-mini"><div class="lbl">Carb</div><div class="val num" style="color:var(--color-carbs);">${m.carbs}g</div></div>
+                <div class="macro-mini"><div class="lbl">Fat</div><div class="val num" style="color:var(--color-fat);">${m.fat}g</div></div>
+              </div>
+              <div class="flex items-center gap-2 mt-auto">
+                <button type="button" class="btn btn-sm ${m.completed ? 'btn-success' : 'btn-secondary'}" style="flex:1;" data-toggle="${m.slot}">
+                  ${m.completed ? '✓ Completed' : 'Log Meal'}
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" data-swap="${m.slot}">Swap</button>
+                <a href="${detailHref}" class="btn btn-ghost btn-sm" aria-label="View Indian recipe">Recipe →</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-toggle]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const res = await window.NT_API.request('diet.toggleComplete', { day: activeDay, slot: btn.dataset.toggle });
+          appState.dietPlan = res.dietPlan;
+          appState.mealLogs = res.mealLogs;
+          window.NT_UI.toast('Updated meal status', 'success');
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-swap]').forEach((btn) => {
+        btn.addEventListener('click', () => openSwapModal(btn.dataset.swap));
+      });
+    }
+
+    function openSwapModal(slot) {
+      const pref = appState.user.dietPref;
+      const options = appState.foods.filter((f) => {
+        if (pref === 'veg') return f.dietType === 'veg';
+        if (pref === 'egg') return f.dietType === 'veg' || f.dietType === 'egg';
+        return true;
+      });
+      window.NT_UI.openModal({
+        title: `Swap ${slot} (${activeDay}) — Indian Dishes`,
+        size: 'lg',
+        bodyHTML: `
+          <div class="grid grid-2 gap-3">
+            ${options.map((f) => `
+              <button type="button" class="card card-interactive flex items-center gap-3" style="padding:10px;text-align:left;" data-pick-food="${f.id}">
+                <img src="${f.image}" alt="" style="width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0;" />
+                <div style="min-width:0;flex:1;">
+                  <div class="fw-600 text-sm">${window.NT_UI.escapeHTML(f.name)}</div>
+                  <div class="text-xs text-muted">${f.calories} kcal • P ${f.protein}g • ${window.NT_UI.dietLabel(f.dietType)}</div>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        `
+      });
+      document.querySelectorAll('[data-pick-food]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const res = await window.NT_API.request('diet.swap', { day: activeDay, slot, newFoodId: b.dataset.pickFood });
+          appState.dietPlan = res.dietPlan;
+          window.NT_UI.closeModal();
+          window.NT_UI.toast(`Swapped ${slot}!`, 'success');
+          render();
+        });
+      });
+    }
+
+    document.getElementById('regenPlanBtn').addEventListener('click', async () => {
+      showSkeleton();
+      const dietPref = document.getElementById('dietTypeSelect').value;
+      const goal = document.getElementById('dietGoalSelect').value;
+      const res = await window.NT_API.request('diet.regenerate', { dietPref, goal });
+      appState.user.dietPref = dietPref;
+      appState.user.goal = goal;
+      appState.dietPlan = res.dietPlan;
+      appState.dietPlanMeta = res.dietPlanMeta;
+      window.NT_UI.mountAppShell('diet-plan');
+      const goalObj = window.NT_CONFIG.GOALS.find((g) => g.id === goal);
+      window.NT_UI.toast(`Generated ${goalObj ? goalObj.label : goal} Indian ${window.NT_UI.dietLabel(dietPref)} plan!`, 'success');
+      render();
+    });
+
+    showSkeleton();
+    window.NT_API.request('app.getState').then((s) => { appState = s; render(); });
+  </script>
+</body>
+</html>

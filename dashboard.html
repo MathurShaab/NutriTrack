@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/skeleton.css" />
+  <style>
+    .meal-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      transition: border-color var(--duration-fast);
+    }
+    .meal-row:hover { border-color: var(--color-primary-border); }
+    .meal-row img {
+      width: 52px; height: 52px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0;
+    }
+    .meal-row-meta { flex: 1; min-width: 0; }
+    .meal-row-title {
+      font-size: var(--text-sm); font-weight: var(--weight-semibold);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .macro-bar-row { display: flex; flex-direction: column; gap: 5px; }
+    .macro-bar-head { display: flex; justify-content: space-between; font-size: var(--text-xs); }
+    .dash-mini-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3);
+      margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="app-sidebar-mount"></div>
+    <div class="app-main">
+      <div id="mobile-topbar-mount"></div>
+      <main class="page-container">
+        <div class="page-header">
+          <div class="page-header-copy">
+            <h1 id="dashGreeting">Good Morning</h1>
+            <p id="dashDateLine">Loading your daily nutrition summary…</p>
+          </div>
+          <div class="page-actions">
+            <a href="meal-tracker.html" class="btn btn-primary btn-sm">+ Log Meal</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="quickWeightBtn">Update Weight</button>
+            <a href="measurements.html" class="btn btn-secondary btn-sm">Log Measurements</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="quickWaterBtn">+250ml Water</button>
+          </div>
+        </div>
+
+        <!-- Top 4 KPI Cards (starts with YouTube-style skeletons) -->
+        <section class="grid grid-4 mb-5" id="dashKPIs"></section>
+
+        <!-- Mid Row: Daily Nutrition Ring + Macro Bars | Water Intake -->
+        <section class="grid grid-asymmetric mb-5">
+          <div class="card" id="dashNutritionCard"></div>
+          <div class="card" id="dashWaterCard"></div>
+        </section>
+
+        <!-- Bottom Row: Today's Meals | Weight Progress Chart -->
+        <section class="grid grid-asymmetric">
+          <div class="card" id="dashMealsCard"></div>
+          <div class="card" id="dashWeightCard"></div>
+        </section>
+      </main>
+      <div id="app-footer-mount"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/charts.js"></script>
+  <script>
+    window.NT_UI.mountAppShell('dashboard');
+
+    function showSkeletons() {
+      document.getElementById('dashKPIs').innerHTML = window.NT_UI.skeletonKPIGrid(4);
+      document.getElementById('dashNutritionCard').innerHTML = `<div class="skeleton skeleton-text w-30 mb-4"></div><div class="flex gap-5 items-center"><div class="skeleton skeleton-circle" style="width:128px;height:128px;"></div><div class="flex-col gap-3" style="flex:1;"><div class="skeleton skeleton-text w-90"></div><div class="skeleton skeleton-text w-70"></div><div class="skeleton skeleton-text w-90"></div></div></div>`;
+      document.getElementById('dashWaterCard').innerHTML = `<div class="skeleton skeleton-text w-50 mb-4"></div><div class="skeleton skeleton-text xl w-70 mb-4"></div><div class="skeleton skeleton-text lg w-90 mb-5"></div><div class="flex gap-2"><div class="skeleton skeleton-btn" style="flex:1;"></div><div class="skeleton skeleton-btn" style="flex:1;"></div></div>`;
+      document.getElementById('dashMealsCard').innerHTML = `<div class="skeleton skeleton-text w-30 mb-4"></div>` + [1,2,3].map(() => `<div class="skeleton-row"><div class="skeleton" style="width:52px;height:52px;"></div><div class="flex-col gap-2" style="flex:1;"><div class="skeleton skeleton-text w-70"></div><div class="skeleton skeleton-text w-30"></div></div><div class="skeleton skeleton-btn" style="width:86px;"></div></div>`).join('');
+      document.getElementById('dashWeightCard').innerHTML = `<div class="skeleton skeleton-text w-50 mb-4"></div><div class="skeleton" style="height:200px;width:100%;"></div>`;
+    }
+
+    let appState = null;
+
+    function renderDashboard(state) {
+      appState = state;
+      const user = state.user;
+      const unit = user.unitSystem || 'metric';
+      const today = window.NT_SEED.TODAY;
+      const latestMs = state.measurements[state.measurements.length - 1] || {};
+      const prevMs = state.measurements[Math.max(0, state.measurements.length - 2)] || latestMs;
+      const calc = window.NT_CALC.calcFullProfile({
+        gender: user.gender,
+        age: user.age,
+        heightCm: user.heightCm,
+        weightKg: user.weightKg,
+        activityLevel: user.activityLevel,
+        goal: user.goal,
+        neckCm: latestMs.neckCm,
+        waistCm: latestMs.waistCm,
+        hipsCm: latestMs.hipsCm,
+        bodyFatEstimate: user.bodyFatEstimate,
+        bodyFatSource: user.bodyFatSource || 'visual'
+      });
+
+      const firstName = user.name.split(' ')[0];
+      const hr = new Date().getHours();
+      const greet = hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : 'Good Evening';
+      document.getElementById('dashGreeting').textContent = `${greet}, ${firstName}`;
+      document.getElementById('dashDateLine').textContent = `${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} • ${window.NT_UI.dietLabel(user.dietPref)} Plan • ${calc.goal.label}`;
+
+      // KPI cards
+      const wtDelta = window.NT_CALC.round(user.weightKg - (prevMs.weightKg || user.weightKg), 1);
+      const wtDeltaBadge = wtDelta <= 0
+        ? `<span class="badge badge-success">${wtDelta} kg</span>`
+        : `<span class="badge badge-warning">+${wtDelta} kg</span>`;
+
+      document.getElementById('dashKPIs').innerHTML = `
+        <div class="kpi-card fade-up">
+          <div class="kpi-top"><span class="kpi-label">Current Weight</span><div class="kpi-icon">${window.NT_UI.ICONS.scale}</div></div>
+          <div class="kpi-value-row"><div class="kpi-value">${unit === 'imperial' ? window.NT_CALC.kgToLb(user.weightKg) : user.weightKg}<span class="kpi-unit">${unit === 'imperial' ? 'lb' : 'kg'}</span></div>${wtDeltaBadge}</div>
+          <div class="kpi-meta">Target: ${window.NT_CALC.formatWeight(user.targetWeightKg, unit)}</div>
+        </div>
+        <div class="kpi-card fade-up">
+          <div class="kpi-top"><span class="kpi-label">Body Mass Index</span><div class="kpi-icon teal">${window.NT_UI.ICONS.sparkle}</div></div>
+          <div class="kpi-value-row"><div class="kpi-value">${calc.bmi}</div><span class="badge badge-success-solid">${calc.bmiCategory.label}</span></div>
+          <div class="kpi-meta">Est. Body Fat: ${calc.bodyFatPct}% (${calc.bodyFatMethod})</div>
+        </div>
+        <div class="kpi-card fade-up">
+          <div class="kpi-top"><span class="kpi-label">BMR / Maintenance TDEE</span><div class="kpi-icon">${window.NT_UI.ICONS.flame}</div></div>
+          <div class="kpi-value-row"><div class="kpi-value">${calc.tdee.toLocaleString()}<span class="kpi-unit">kcal</span></div></div>
+          <div class="kpi-meta">Resting BMR: ${calc.bmr.toLocaleString()} kcal</div>
+        </div>
+        <div class="kpi-card fade-up">
+          <div class="kpi-top"><span class="kpi-label">Daily Calorie Target</span><div class="kpi-icon success">${window.NT_UI.ICONS.diet}</div></div>
+          <div class="kpi-value-row"><div class="kpi-value">${calc.targetCalories.toLocaleString()}<span class="kpi-unit">kcal</span></div></div>
+          <div class="kpi-meta">${calc.goal.label} macro split</div>
+        </div>
+      `;
+
+      // Today totals from meal logs
+      const todayLogs = state.mealLogs.filter((m) => m.date === today);
+      const totals = todayLogs.reduce((acc, m) => ({
+        cal: acc.cal + Number(m.calories || 0),
+        p: acc.p + Number(m.protein || 0),
+        c: acc.c + Number(m.carbs || 0),
+        f: acc.f + Number(m.fat || 0)
+      }), { cal: 0, p: 0, c: 0, f: 0 });
+      const calPct = Math.round((totals.cal / calc.targetCalories) * 100);
+      const calRemain = Math.max(0, calc.targetCalories - totals.cal);
+
+      document.getElementById('dashNutritionCard').innerHTML = `
+        <div class="card-header">
+          <div><div class="card-title">Daily Nutrition</div><div class="card-subtitle">Calorie intake &amp; macronutrient balance today</div></div>
+          <a href="calculator.html" class="badge badge-primary">Edit Targets</a>
+        </div>
+        <div class="flex items-center gap-6 flex-wrap">
+          ${window.NT_UI.renderRing({
+            size: 138, stroke: 12, pct: calPct,
+            valueText: totals.cal.toLocaleString(),
+            labelText: `/ ${calc.targetCalories.toLocaleString()} kcal`,
+            tone: ''
+          })}
+          <div class="flex-col gap-3" style="flex:1;min-width:210px;">
+            <div class="flex justify-between items-center text-sm mb-1">
+              <span class="text-secondary">Calories Remaining</span>
+              <span class="fw-700 num text-teal">${calRemain.toLocaleString()} kcal</span>
+            </div>
+            <div class="macro-bar-row">
+              <div class="macro-bar-head"><span class="fw-600">Protein</span><span class="num text-muted">${totals.p}g / ${calc.proteinG}g</span></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, (totals.p / calc.proteinG) * 100)}%;"></div></div>
+            </div>
+            <div class="macro-bar-row">
+              <div class="macro-bar-head"><span class="fw-600">Carbohydrates</span><span class="num text-muted">${totals.c}g / ${calc.carbsG}g</span></div>
+              <div class="progress-track"><div class="progress-fill teal" style="width:${Math.min(100, (totals.c / calc.carbsG) * 100)}%;"></div></div>
+            </div>
+            <div class="macro-bar-row">
+              <div class="macro-bar-head"><span class="fw-600">Healthy Fats</span><span class="num text-muted">${totals.f}g / ${calc.fatG}g</span></div>
+              <div class="progress-track"><div class="progress-fill warning" style="width:${Math.min(100, (totals.f / calc.fatG) * 100)}%;"></div></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Water card
+      const todayWater = state.waterLogs.filter((w) => w.date === today);
+      const waterMl = todayWater.reduce((s, w) => s + Number(w.amountMl || 0), 0);
+      const waterGoal = user.waterGoalMl || 3000;
+      const waterPct = Math.min(100, Math.round((waterMl / waterGoal) * 100));
+      const waterRem = Math.max(0, waterGoal - waterMl);
+
+      document.getElementById('dashWaterCard').innerHTML = `
+        <div class="card-header">
+          <div><div class="card-title">Water Intake</div><div class="card-subtitle">Daily hydration progress</div></div>
+          <a href="water-tracker.html" class="kpi-icon teal">${window.NT_UI.ICONS.water}</a>
+        </div>
+        <div class="flex justify-between items-baseline mb-2">
+          <div class="kpi-value">${waterMl.toLocaleString()}<span class="kpi-unit">/ ${waterGoal.toLocaleString()} ml</span></div>
+          <span class="text-xs text-teal fw-600">${waterRem > 0 ? waterRem + ' ml left' : 'Goal hit!'}</span>
+        </div>
+        <div class="progress-track lg mb-2"><div class="progress-fill teal" style="width:${waterPct}%;"></div></div>
+        <div class="flex justify-between text-xs text-muted mb-5"><span>${waterPct}% completed</span><span>${todayWater.length} logs today</span></div>
+        <div class="grid grid-2 gap-3">
+          <button type="button" class="btn btn-secondary" data-add-water="250">+ 250 ml</button>
+          <button type="button" class="btn btn-secondary" data-add-water="500">+ 500 ml</button>
+        </div>
+      `;
+      document.querySelectorAll('[data-add-water]').forEach((btn) => {
+        btn.addEventListener('click', () => addWater(Number(btn.dataset.addWater)));
+      });
+
+      // Today's Meals list (shows first 4 from Monday/Day 1 diet plan)
+      const dayMeals = (state.dietPlan.Mon || []).slice(0, 4);
+      document.getElementById('dashMealsCard').innerHTML = `
+        <div class="card-header">
+          <div><div class="card-title">Today's Meals</div><div class="card-subtitle">Track planned meals or open full recipes</div></div>
+          <a href="diet-plan.html" class="text-xs text-accent fw-600">Full 7-Day Plan</a>
+        </div>
+        <div class="flex-col gap-3">
+          ${dayMeals.map((m) => `
+            <div class="meal-row">
+              <img src="${m.image}" alt="${window.NT_UI.escapeHTML(m.name)}" />
+              <div class="meal-row-meta">
+                <a href="food-details.html?id=${m.foodId}" class="meal-row-title">${window.NT_UI.escapeHTML(m.name)}</a>
+                <div class="text-xs text-muted">${m.slot} • ${m.calories} kcal • P ${m.protein}g</div>
+              </div>
+              <button type="button" class="btn btn-sm ${m.completed ? 'btn-success' : 'btn-secondary'}" data-toggle-slot="${m.slot}">
+                ${m.completed ? 'Completed' : 'Log Meal'}
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      document.querySelectorAll('[data-toggle-slot]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const updated = await window.NT_API.request('diet.toggleComplete', { day: 'Mon', slot: btn.dataset.toggleSlot });
+          appState.dietPlan = updated.dietPlan;
+          appState.mealLogs = updated.mealLogs;
+          window.NT_UI.toast('Meal log updated!', 'success');
+          renderDashboard(appState);
+        });
+      });
+
+      // Weight progress chart
+      const ms = state.measurements;
+      const firstWt = ms[0] ? ms[0].weightKg : user.weightKg;
+      const totalChange = window.NT_CALC.round(user.weightKg - firstWt, 1);
+      document.getElementById('dashWeightCard').innerHTML = `
+        <div class="card-header">
+          <div><div class="card-title">Weight Progress</div><div class="card-subtitle">Trajectory over recent check-ins</div></div>
+          <a href="analytics.html" class="badge badge-primary">Analytics</a>
+        </div>
+        <div id="dashWeightChart" style="width:100%;"></div>
+        <div class="dash-mini-stats">
+          <div><div class="text-xs text-muted">Starting</div><div class="fw-700 num">${firstWt} kg</div></div>
+          <div><div class="text-xs text-muted">Change</div><div class="fw-700 num ${totalChange <= 0 ? 'text-success' : 'text-warning'}">${totalChange > 0 ? '+' : ''}${totalChange} kg</div></div>
+          <div><div class="text-xs text-muted">Goal</div><div class="fw-700 num text-accent">${user.targetWeightKg} kg</div></div>
+        </div>
+      `;
+      window.NT_CHARTS.renderLineChart(document.getElementById('dashWeightChart'), {
+        labels: ms.map((x) => x.date.slice(5)),
+        series: [{ values: ms.map((x) => x.weightKg), color: getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim(), area: true }],
+        unit: ' kg',
+        height: 205
+      });
+    }
+
+    async function addWater(ml) {
+      const res = await window.NT_API.request('water.add', { amountMl: ml });
+      appState.waterLogs = res.waterLogs;
+      window.NT_UI.toast(`Logged +${ml} ml water!`, 'success');
+      renderDashboard(appState);
+    }
+
+    document.getElementById('quickWaterBtn').addEventListener('click', () => addWater(250));
+    document.getElementById('quickWeightBtn').addEventListener('click', () => {
+      const cur = appState ? appState.user.weightKg : 74.4;
+      window.NT_UI.openModal({
+        title: 'Log Today’s Weight',
+        bodyHTML: `
+          <div class="form-group">
+            <label class="form-label" for="modalWeightInput">Current Weight (kg)</label>
+            <input class="form-input num" id="modalWeightInput" type="number" step="0.1" value="${cur}" />
+          </div>
+          <div class="form-group mt-4">
+            <label class="form-label" for="modalWeightNote">Note (optional)</label>
+            <input class="form-input" id="modalWeightNote" placeholder="e.g. Morning fasted weigh-in" />
+          </div>
+        `,
+        footerHTML: `<button type="button" class="btn btn-secondary" data-close-modal>Cancel</button><button type="button" class="btn btn-primary" id="saveWeightModalBtn">Save Weight</button>`
+      });
+      document.getElementById('saveWeightModalBtn').addEventListener('click', async () => {
+        const w = Number(document.getElementById('modalWeightInput').value);
+        if (!w || w < 25) return window.NT_UI.toast('Enter a valid weight', 'error');
+        const res = await window.NT_API.request('measurements.add', {
+          weightKg: w,
+          waistCm: (appState.measurements[appState.measurements.length - 1] || {}).waistCm || 80.8,
+          neckCm: (appState.measurements[appState.measurements.length - 1] || {}).neckCm || 38.5,
+          notes: document.getElementById('modalWeightNote').value || 'Quick weight update'
+        });
+        appState.measurements = res.measurements;
+        appState.user = res.user;
+        window.NT_UI.closeModal();
+        window.NT_UI.toast('Weight updated!', 'success');
+        renderDashboard(appState);
+      });
+    });
+
+    window.addEventListener('nt:themechange', () => { if (appState) renderDashboard(appState); });
+
+    showSkeletons();
+    window.NT_API.request('app.getState').then(renderDashboard);
+  </script>
+</body>
+</html>

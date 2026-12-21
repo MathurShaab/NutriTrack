@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Progress Analytics — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/skeleton.css" />
+  <style>
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 8px;
+    }
+    .heat-cell {
+      aspect-ratio: 1;
+      border-radius: 6px;
+      background: var(--bg-surface-hover);
+      transition: transform var(--duration-fast);
+    }
+    .heat-cell:hover { transform: scale(1.12); }
+    .heat-cell.l1 { background: rgba(167, 139, 250, 0.28); }
+    .heat-cell.l2 { background: rgba(167, 139, 250, 0.62); }
+    .heat-cell.l3 { background: var(--color-primary); }
+    .heat-cell.l4 { background: var(--color-secondary); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="app-sidebar-mount"></div>
+    <div class="app-main">
+      <div id="mobile-topbar-mount"></div>
+      <main class="page-container">
+        <div class="page-header">
+          <div class="page-header-copy">
+            <h1>Progress Analytics</h1>
+            <p>Track weight trajectory, weekly macro adherence, body composition, and habit streaks.</p>
+          </div>
+          <div class="page-actions">
+            <div class="segmented" id="rangeSwitch">
+              <button type="button" data-range="7">7D</button>
+              <button type="button" data-range="30" class="active">30D</button>
+              <button type="button" data-range="90">90D</button>
+              <button type="button" data-range="365">1Y</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="grid grid-4 mb-5" id="anKPIs"></section>
+
+        <section class="grid grid-2 mb-5">
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">Weight &amp; Target Trajectory</div><div class="card-subtitle">Actual weight (purple) vs. target line (teal)</div></div>
+            </div>
+            <div id="trajChart"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">Weekly Macro Balance</div><div class="card-subtitle">Protein • Carbs • Fats (grams/day)</div></div>
+            </div>
+            <div id="macroBarChart"></div>
+          </div>
+        </section>
+
+        <section class="grid grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">Body Composition Summary</div><div class="card-subtitle">Latest calculated lean &amp; fat distribution</div></div>
+            </div>
+            <div class="grid grid-2 gap-3" id="compSummary"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">30-Day Adherence Heatmap</div><div class="card-subtitle">Meal &amp; hydration consistency score</div></div>
+              <span class="badge badge-teal">92% Streak</span>
+            </div>
+            <div class="heatmap-grid" id="heatmapGrid"></div>
+            <div class="flex items-center justify-end gap-2 mt-4 text-xs text-muted">
+              <span>Less</span>
+              <span style="width:12px;height:12px;border-radius:3px;background:var(--bg-surface-hover);"></span>
+              <span style="width:12px;height:12px;border-radius:3px;background:rgba(167,139,250,0.35);"></span>
+              <span style="width:12px;height:12px;border-radius:3px;background:var(--color-primary);"></span>
+              <span style="width:12px;height:12px;border-radius:3px;background:var(--color-secondary);"></span>
+              <span>More</span>
+            </div>
+          </div>
+        </section>
+      </main>
+      <div id="app-footer-mount"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/charts.js"></script>
+  <script>
+    window.NT_UI.mountAppShell('analytics');
+    const state = window.NT_API.loadState();
+
+    function render() {
+      const u = state.user;
+      const ms = state.measurements;
+      const latest = ms[ms.length - 1] || {};
+      const first = ms[0] || latest;
+      const deltaW = window.NT_CALC.round(u.weightKg - (first.weightKg || u.weightKg), 1);
+      const calc = window.NT_CALC.calcFullProfile({
+        gender: u.gender, age: u.age, heightCm: u.heightCm, weightKg: u.weightKg,
+        activityLevel: u.activityLevel, goal: u.goal,
+        neckCm: latest.neckCm, waistCm: latest.waistCm, hipsCm: latest.hipsCm,
+        bodyFatEstimate: u.bodyFatEstimate,
+        bodyFatSource: u.bodyFatSource || 'visual'
+      });
+
+      document.getElementById('anKPIs').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Total Weight Change</div><div class="kpi-value ${deltaW <= 0 ? 'text-success' : 'text-warning'}">${deltaW > 0 ? '+' : ''}${deltaW}<span class="kpi-unit">kg</span></div><div class="kpi-meta">From ${first.weightKg} kg baseline</div></div>
+        <div class="kpi-card"><div class="kpi-label">Average Daily Calories</div><div class="kpi-value">${(calc.targetCalories - 65).toLocaleString()}<span class="kpi-unit">kcal</span></div><div class="kpi-meta">Target: ${calc.targetCalories.toLocaleString()} kcal</div></div>
+        <div class="kpi-card"><div class="kpi-label">Plan Adherence</div><div class="kpi-value text-teal">92%</div><div class="kpi-meta">Last 30 days average</div></div>
+        <div class="kpi-card"><div class="kpi-label">Hydration Avg</div><div class="kpi-value">2.8<span class="kpi-unit">L/day</span></div><div class="kpi-meta">Goal: ${(u.waterGoalMl / 1000).toFixed(1)} L</div></div>
+      `;
+
+      const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
+      const teal = getComputedStyle(document.documentElement).getPropertyValue('--color-secondary').trim();
+      const fatC = getComputedStyle(document.documentElement).getPropertyValue('--color-fat').trim();
+
+      window.NT_CHARTS.renderLineChart(document.getElementById('trajChart'), {
+        labels: ms.map((x) => x.date.slice(5)),
+        series: [
+          { values: ms.map((x) => x.weightKg), color: primary, area: true },
+          { values: ms.map(() => u.targetWeightKg), color: teal, dashed: true, hideDots: true }
+        ],
+        unit: ' kg',
+        height: 225
+      });
+
+      window.NT_CHARTS.renderStackedBarChart(document.getElementById('macroBarChart'), {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        segments: [
+          { label: 'Protein', color: primary, values: [148, 155, 142, 160, 150, 138, 146] },
+          { label: 'Carbs', color: teal, values: [205, 198, 220, 190, 212, 230, 200] },
+          { label: 'Fats', color: fatC, values: [62, 58, 66, 60, 64, 72, 59] }
+        ],
+        height: 225
+      });
+
+      const waistDelta = window.NT_CALC.round((latest.waistCm || 0) - (first.waistCm || 0), 1);
+      document.getElementById('compSummary').innerHTML = `
+        <div style="background:var(--bg-surface-elevated);padding:14px;border-radius:var(--radius-md);"><div class="text-xs text-muted">Body Fat %</div><div class="kpi-value">${calc.bodyFatPct}%</div><span class="badge badge-${calc.bodyFatCategory.tone}">${calc.bodyFatCategory.label}</span></div>
+        <div style="background:var(--bg-surface-elevated);padding:14px;border-radius:var(--radius-md);"><div class="text-xs text-muted">Lean Body Mass</div><div class="kpi-value">${calc.leanMassKg} kg</div><div class="text-xs text-muted">Fat mass: ${calc.fatMassKg} kg</div></div>
+        <div style="background:var(--bg-surface-elevated);padding:14px;border-radius:var(--radius-md);"><div class="text-xs text-muted">Waist Delta</div><div class="kpi-value text-success">${waistDelta > 0 ? '+' : ''}${waistDelta} cm</div><div class="text-xs text-muted">Since ${first.date}</div></div>
+        <div style="background:var(--bg-surface-elevated);padding:14px;border-radius:var(--radius-md);"><div class="text-xs text-muted">Healthy Weight Zone</div><div class="fw-700 num mt-1">${calc.idealMinKg}–${calc.idealMaxKg} kg</div><div class="text-xs text-muted">BMI 18.5 – 24.9</div></div>
+      `;
+
+      const pattern = [4,3,4,2,3,4,4,3,2,4, 3,4,4,4,1,3,4,3,4,4, 2,3,4,4,3,4,2,4,4,4];
+      document.getElementById('heatmapGrid').innerHTML = pattern.map((lv, i) => `
+        <div class="heat-cell l${lv}" title="Day ${i + 1}: ${lv * 25}% adherence"></div>
+      `).join('');
+    }
+
+    document.querySelectorAll('#rangeSwitch button').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#rangeSwitch button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        window.NT_UI.toast(`Showing ${b.textContent} view`, 'info');
+        render();
+      });
+    });
+
+    window.addEventListener('nt:themechange', render);
+    render();
+  </script>
+</body>
+</html>

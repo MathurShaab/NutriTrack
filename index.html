@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriTrack — Personalized Diet, Body Composition &amp; Fitness Planner</title>
+  <meta name="description" content="Calculate BMI, Body Fat %, BMR, TDEE, and macros with an interactive 3D body avatar and personalized 7-day Veg, Eggetarian, and Non-Veg diet charts." />
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/skeleton.css" />
+  <link rel="stylesheet" href="css/pages/public.css" />
+</head>
+<body>
+  <header class="public-nav">
+    <div class="public-nav-inner">
+      <a href="index.html" class="brand-link">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 1 7 7c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 7-7z"/><path d="M12 7v6"/><path d="M9 10h6"/></svg>
+        </div>
+        <span class="brand-text">NutriTrack</span>
+      </a>
+      <nav class="public-nav-links" aria-label="Marketing">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#stories">Stories</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="flex items-center gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" id="landingThemeToggle" aria-label="Toggle theme">Theme</button>
+        <a href="login.html" class="btn btn-ghost btn-sm">Sign In</a>
+        <a href="register.html" class="btn btn-primary btn-sm">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="landing-section hero-grid fade-up">
+      <div>
+        <div class="hero-eyebrow">Smart Body Composition &amp; Nutrition</div>
+        <h1 class="hero-title">Your Body. Your Goals. Your Nutrition.</h1>
+        <p class="hero-subtitle">
+          Precision nutrition planning powered by real body composition science. Explore your interactive 3D body avatar, calculate exact BMR &amp; TDEE targets, and follow tailored 7-day Vegetarian, Eggetarian, or Non-Vegetarian meal charts.
+        </p>
+        <div class="flex items-center gap-3 flex-wrap">
+          <a href="register.html" class="btn btn-primary btn-lg">Get Started Free</a>
+          <a href="dashboard.html" class="btn btn-secondary btn-lg">Open Live Demo</a>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="hero-stat-val num">7-Day</div>
+            <div class="hero-stat-lbl">Personalized Charts</div>
+          </div>
+          <div>
+            <div class="hero-stat-val num">3D</div>
+            <div class="hero-stat-lbl">Body Avatar Preview</div>
+          </div>
+          <div>
+            <div class="hero-stat-val num">3 Diets</div>
+            <div class="hero-stat-lbl">Veg • Egg • Non-Veg</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-showcase">
+        <img src="assets/images/hero_avatar_3d.jpg" alt="Interactive 3D body composition fitness avatar" />
+        <div class="hero-float-card hero-float-top">
+          <div class="text-xs" style="color:#a6b0c3;">Daily Calorie Target</div>
+          <div class="fw-700 num" style="font-size:1.15rem;color:#62d6c5;">2,480 kcal</div>
+          <div class="text-xs" style="color:#a78bfa;">P 186g • C 228g • F 74g</div>
+        </div>
+        <div class="hero-float-card hero-float-bottom">
+          <div class="text-xs" style="color:#a6b0c3;">Estimated Body Fat</div>
+          <div class="fw-700 num" style="font-size:1.1rem;">15.4% <span class="badge badge-success-solid" style="margin-left:6px;">Fitness</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section" id="features">
+      <div class="section-heading">
+        <h2>Designed for clarity, built for real results</h2>
+        <p>Every tool you need to understand your body and stay consistent day after day.</p>
+      </div>
+      <div class="grid grid-4">
+        <div class="card card-interactive">
+          <div class="feature-icon-box">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2.5"/><path d="M6 10h12M12 10v5M9.5 21 12 15l2.5 6"/></svg>
+          </div>
+          <h3 class="mb-2">3D Body Avatar</h3>
+          <p class="text-sm">Visualize chest, waist, shoulders, and hip proportions interactively with Current vs. Goal physique comparison.</p>
+        </div>
+        <div class="card card-interactive">
+          <div class="feature-icon-box teal">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v7a3 3 0 0 0 6 0V3M6 10v11M17 3c-2 0-3 2-3 5v4h3v9"/></svg>
+          </div>
+          <h3 class="mb-2">7-Day Diet Planner</h3>
+          <p class="text-sm">Balanced Vegetarian, Eggetarian, and Non-Vegetarian meal charts with instant food swaps and recipe details.</p>
+        </div>
+        <div class="card card-interactive">
+          <div class="feature-icon-box">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="16" height="20" rx="2.5"/><line x1="8" y1="6" x2="16" y2="6"/></svg>
+          </div>
+          <h3 class="mb-2">Nutrition Calculator</h3>
+          <p class="text-sm">Compute BMI, U.S. Navy Body Fat %, Mifflin-St Jeor BMR, TDEE, fiber, water, and protein/carb/fat targets.</p>
+        </div>
+        <div class="card card-interactive">
+          <div class="feature-icon-box teal">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+          </div>
+          <h3 class="mb-2">Progress Analytics</h3>
+          <p class="text-sm">Track daily meals, hydration streaks, body measurements, weight trajectory, and weekly consistency heatmaps.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section" id="how-it-works">
+      <div class="grid grid-3">
+        <div class="card">
+          <span class="badge badge-primary mb-3">Step 01</span>
+          <h3 class="mb-2">Complete Your Body Profile</h3>
+          <p class="text-sm">Share age, height, weight, circumference measurements, activity level, health notes, and dietary preference.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-teal mb-3">Step 02</span>
+          <h3 class="mb-2">Preview Your Targets &amp; 3D Avatar</h3>
+          <p class="text-sm">Instantly view your BMI, body fat estimate, calorie allowance, macro breakdown, and interactive physique model.</p>
+        </div>
+        <div class="card">
+          <span class="badge badge-success mb-3">Step 03</span>
+          <h3 class="mb-2">Follow &amp; Track Every Day</h3>
+          <p class="text-sm">Check off meals, log water intake, swap dishes anytime, and monitor measurable weekly progress.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section" id="stories">
+      <div class="section-heading">
+        <h2>Community Stories</h2>
+        <p>Built around realistic everyday Indian and global nutrition routines.</p>
+      </div>
+      <div class="grid grid-3">
+        <div class="card">
+          <p class="text-sm mb-4">“Having Vegetarian high-protein charts with poha, sprouts, dal tadka, and grilled paneer made hitting my macros effortless.”</p>
+          <div class="fw-600 text-sm">Priya Sharma</div>
+          <div class="text-xs text-muted">Lost 5.2 kg • Vegetarian Plan</div>
+        </div>
+        <div class="card">
+          <p class="text-sm mb-4">“The 3D body avatar and waist measurement delta kept me motivated even on weeks when the weighing scale paused.”</p>
+          <div class="fw-600 text-sm">Rohan Nair</div>
+          <div class="text-xs text-muted">Lean Recomp • Non-Veg Plan</div>
+        </div>
+        <div class="card">
+          <p class="text-sm mb-4">“Clean Midnight Aurora dark theme, fast meal swaps, and clear water reminders — it feels genuinely calm to use daily.”</p>
+          <div class="fw-600 text-sm">Kavya Verma</div>
+          <div class="text-xs text-muted">Maintenance • Eggetarian Plan</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section" id="faq">
+      <div class="grid grid-asymmetric" style="align-items:start;">
+        <div>
+          <h2 class="mb-4">Frequently Asked Questions</h2>
+          <div class="faq-list">
+            <div class="faq-item open">
+              <button type="button" class="faq-trigger">How is my body fat percentage calculated?<span>+</span></button>
+              <div class="faq-content">NutriTrack uses the U.S. Navy circumference formula (neck, waist, height, and hips for females) and cleanly falls back to the Deurenberg BMI estimate whenever circumference values are left blank.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger">Can I switch between Vegetarian, Eggetarian, and Non-Veg plans?<span>+</span></button>
+              <div class="faq-content">Yes! Update your preference in Settings, Profile, or right inside the Weekly Diet Planner to regenerate all seven days instantly.</div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger">How does Google Spreadsheet storage work?<span>+</span></button>
+              <div class="faq-content">The frontend connects cleanly to a separate Google Apps Script Web App endpoint configured in <code>js/config.js</code>. Until you connect your URL, local demo mode lets you test every screen immediately.</div>
+            </div>
+          </div>
+        </div>
+        <div class="cta-banner">
+          <div>
+            <h3 class="mb-2">Ready to start your nutrition journey?</h3>
+            <p class="text-sm">Launch your personalized plan in under two minutes.</p>
+          </div>
+          <a href="onboarding.html" class="btn btn-primary btn-lg">Start Onboarding</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="publicFooter"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    document.getElementById('publicFooter').innerHTML = window.NT_UI.renderFooterHTML();
+    const tBtn = document.getElementById('landingThemeToggle');
+    function syncLabel() {
+      tBtn.textContent = window.NT_THEME.getEffective() === 'dark' ? 'Light Mode' : 'Dark Mode';
+    }
+    syncLabel();
+    tBtn.addEventListener('click', () => {
+      window.NT_THEME.setMode(window.NT_THEME.getEffective() === 'dark' ? 'light' : 'dark');
+      syncLabel();
+    });
+    document.querySelectorAll('.faq-trigger').forEach((btn) => {
+      const isOpen = btn.parentElement.classList.contains('open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      const icon = btn.querySelector('span');
+      if (icon) icon.textContent = isOpen ? '−' : '+';
+      btn.addEventListener('click', () => {
+        const nextOpen = btn.parentElement.classList.toggle('open');
+        btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+        if (icon) icon.textContent = nextOpen ? '−' : '+';
+      });
+    });
+  </script>
+</body>
+</html>

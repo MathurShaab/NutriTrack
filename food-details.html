@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Details &amp; Recipe — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/skeleton.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="app-sidebar-mount"></div>
+    <div class="app-main">
+      <div id="mobile-topbar-mount"></div>
+      <main class="page-container">
+        <div class="mb-4"><a href="diet-plan.html" class="btn btn-ghost btn-sm">← Back to Diet Planner</a></div>
+        <section id="foodDetailRoot"></section>
+      </main>
+      <div id="app-footer-mount"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    window.NT_UI.mountAppShell('diet-plan');
+    const state = window.NT_API.loadState();
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+    const food = state.foods.find((f) => f.id === id) || state.foods.find((f) => f.id === 'in-d01') || state.foods[0];
+    const reqServ = Number(params.get('servings'));
+    let mult = (reqServ >= 0.5 && reqServ <= 2.5) ? reqServ : 1;
+
+    function render() {
+      const m = (v) => Math.round(v * mult);
+      document.getElementById('foodDetailRoot').innerHTML = `
+        <div class="card mb-5 fade-up">
+          <div class="grid grid-asymmetric" style="align-items:center;">
+            <img src="${food.image}" alt="${window.NT_UI.escapeHTML(food.name)}" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius-lg);" />
+            <div class="flex-col gap-4">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="badge badge-primary">${food.mealSlot}</span>
+                <span class="badge badge-neutral"><span class="diet-dot ${food.dietType}"></span>${window.NT_UI.dietLabel(food.dietType)}</span>
+                <span class="badge badge-teal">${food.prepMins || 20} mins prep</span>
+              </div>
+              <h1 style="font-size:1.75rem;">${window.NT_UI.escapeHTML(food.name)}</h1>
+              <p class="text-sm text-secondary">${food.category} • Serving: ${food.serving}</p>
+
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-muted fw-600">Portion:</span>
+                <div class="segmented" style="flex-wrap:wrap;">
+                  ${[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25].map((x) => `<button type="button" data-mult="${x}" class="${mult === x ? 'active' : ''}">${x}×</button>`).join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-4 gap-3">
+                <div style="background:var(--bg-surface-elevated);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                  <div class="text-xs text-muted">Calories</div><div class="fw-700 num text-lg">${m(food.calories)}</div>
+                </div>
+                <div style="background:var(--bg-surface-elevated);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                  <div class="text-xs text-muted">Protein</div><div class="fw-700 num text-lg" style="color:var(--color-protein);">${m(food.protein)}g</div>
+                </div>
+                <div style="background:var(--bg-surface-elevated);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                  <div class="text-xs text-muted">Carbs</div><div class="fw-700 num text-lg" style="color:var(--color-carbs);">${m(food.carbs)}g</div>
+                </div>
+                <div style="background:var(--bg-surface-elevated);padding:12px;border-radius:var(--radius-sm);text-align:center;">
+                  <div class="text-xs text-muted">Fat</div><div class="fw-700 num text-lg" style="color:var(--color-fat);">${m(food.fat)}g</div>
+                </div>
+              </div>
+
+              <div class="flex gap-3 mt-2 flex-wrap">
+                <button type="button" class="btn btn-primary" id="logFoodBtn">Log This Meal</button>
+                <a href="meal-tracker.html" class="btn btn-secondary">View Meal Tracker</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <h3 class="mb-4">Ingredients</h3>
+            <ul class="flex-col gap-3">
+              ${(food.ingredients || []).map((ing) => `
+                <li class="flex items-center gap-3 text-sm text-secondary">
+                  <span style="width:7px;height:7px;border-radius:50%;background:var(--color-secondary);flex-shrink:0;"></span>
+                  <span>${window.NT_UI.escapeHTML(ing)}</span>
+                </li>
+              `).join('')}
+            </ul>
+            <div class="status-banner info mt-5">
+              <span class="text-xs"><strong>Dietary Fiber:</strong> ${m(food.fiber || 6)}g per ${mult}× serving</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="mb-4">Preparation Steps</h3>
+            <ol class="flex-col gap-4">
+              ${(food.steps || []).map((st, idx) => `
+                <li class="flex gap-3">
+                  <span class="badge badge-primary mono" style="height:24px;min-width:24px;justify-content:center;">${idx + 1}</span>
+                  <span class="text-sm text-secondary">${window.NT_UI.escapeHTML(st)}</span>
+                </li>
+              `).join('')}
+            </ol>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('[data-mult]').forEach((b) => {
+        b.addEventListener('click', () => { mult = Number(b.dataset.mult); render(); });
+      });
+
+      document.getElementById('logFoodBtn').addEventListener('click', async () => {
+        await window.NT_API.request('meals.log', {
+          mealSlot: food.mealSlot,
+          foodId: food.id,
+          name: food.name,
+          servings: mult,
+          calories: m(food.calories),
+          protein: m(food.protein),
+          carbs: m(food.carbs),
+          fat: m(food.fat),
+          image: food.image
+        });
+        window.NT_UI.toast(`Logged ${food.name} (${mult}×)!`, 'success');
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>

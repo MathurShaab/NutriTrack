@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="app-sidebar-mount"></div>
+    <div class="app-main">
+      <div id="mobile-topbar-mount"></div>
+      <main class="page-container">
+        <div class="card mb-5 flex items-center justify-between flex-wrap gap-4">
+          <div class="flex items-center gap-4">
+            <div class="user-avatar-chip" id="profAvatar" style="width:64px;height:64px;font-size:1.35rem;">AM</div>
+            <div>
+              <h1 id="profName" style="font-size:1.5rem;">—</h1>
+              <p class="text-sm text-muted" id="profEmail">—</p>
+              <div class="flex gap-2 mt-2">
+                <span class="badge badge-primary" id="profDietBadge">Vegetarian</span>
+                <span class="badge badge-teal" id="profGoalBadge">Recomp</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="saveProfileBtn">Save Changes</button>
+        </div>
+
+        <form id="profileForm" class="grid grid-2">
+          <div class="card flex-col gap-4">
+            <h3>Personal &amp; Body Baseline</h3>
+            <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="pName" /></div>
+            <div class="grid grid-2 gap-3">
+              <div class="form-group"><label class="form-label">Age</label><input class="form-input num" id="pAge" type="number" /></div>
+              <div class="form-group"><label class="form-label">Biological Sex</label><select class="form-select" id="pGender"><option value="male">Male</option><option value="female">Female</option></select></div>
+              <div class="form-group"><label class="form-label">Height (cm)</label><input class="form-input num" id="pHeight" type="number" /></div>
+              <div class="form-group"><label class="form-label">Current Weight (kg)</label><input class="form-input num" id="pWeight" type="number" step="0.1" /></div>
+            </div>
+            <div class="form-group"><label class="form-label">Target Weight (kg)</label><input class="form-input num" id="pTargetWeight" type="number" step="0.1" /></div>
+          </div>
+
+          <div class="card flex-col gap-4">
+            <h3>Dietary &amp; Health Profile</h3>
+            <div class="form-group"><label class="form-label">Diet Preference</label><select class="form-select" id="pDiet"><option value="veg">Vegetarian</option><option value="egg">Eggetarian</option><option value="non_veg">Non-Vegetarian</option></select></div>
+            <div class="form-group"><label class="form-label">Fitness Goal</label><select class="form-select" id="pGoal"></select></div>
+            <div class="form-group"><label class="form-label">Activity Level</label><select class="form-select" id="pActivity"></select></div>
+            <div class="form-group"><label class="form-label">Allergies</label><input class="form-input" id="pAllergies" /></div>
+            <div class="form-group"><label class="form-label">Health Conditions</label><input class="form-input" id="pConditions" /></div>
+          </div>
+        </form>
+      </main>
+      <div id="app-footer-mount"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    window.NT_UI.mountAppShell('profile');
+    const state = window.NT_API.loadState();
+    const u = state.user;
+    document.getElementById('pGoal').innerHTML = window.NT_CONFIG.GOALS.map((g) => `<option value="${g.id}">${g.label}</option>`).join('');
+    document.getElementById('pActivity').innerHTML = window.NT_CONFIG.ACTIVITY_LEVELS.map((a) => `<option value="${a.id}">${a.label}</option>`).join('');
+
+    function syncUI(usr) {
+      document.getElementById('profAvatar').textContent = window.NT_UI.getInitials(usr.name);
+      document.getElementById('profName').textContent = usr.name;
+      document.getElementById('profEmail').textContent = usr.email;
+      document.getElementById('profDietBadge').textContent = window.NT_UI.dietLabel(usr.dietPref);
+      const goal = window.NT_CONFIG.GOALS.find((g) => g.id === usr.goal);
+      document.getElementById('profGoalBadge').textContent = goal ? goal.label : usr.goal;
+      document.getElementById('pName').value = usr.name;
+      document.getElementById('pAge').value = usr.age;
+      document.getElementById('pGender').value = usr.gender;
+      document.getElementById('pHeight').value = usr.heightCm;
+      document.getElementById('pWeight').value = usr.weightKg;
+      document.getElementById('pTargetWeight').value = usr.targetWeightKg;
+      document.getElementById('pDiet').value = usr.dietPref;
+      document.getElementById('pGoal').value = usr.goal;
+      document.getElementById('pActivity').value = usr.activityLevel;
+      document.getElementById('pAllergies').value = usr.allergies || 'None';
+      document.getElementById('pConditions').value = usr.healthConditions || 'None';
+    }
+    syncUI(u);
+
+    document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+      const res = await window.NT_API.request('profile.save', {
+        name: document.getElementById('pName').value.trim() || u.name,
+        age: Number(document.getElementById('pAge').value),
+        gender: document.getElementById('pGender').value,
+        heightCm: Number(document.getElementById('pHeight').value),
+        weightKg: Number(document.getElementById('pWeight').value),
+        targetWeightKg: Number(document.getElementById('pTargetWeight').value),
+        dietPref: document.getElementById('pDiet').value,
+        goal: document.getElementById('pGoal').value,
+        activityLevel: document.getElementById('pActivity').value,
+        allergies: document.getElementById('pAllergies').value,
+        healthConditions: document.getElementById('pConditions').value
+      });
+      syncUI(res.user);
+      window.NT_UI.mountAppShell('profile');
+      window.NT_UI.toast('Profile saved! Diet chart synced if preference changed.', 'success');
+    });
+  </script>
+</body>
+</html>

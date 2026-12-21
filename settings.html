@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="app-sidebar-mount"></div>
+    <div class="app-main">
+      <div id="mobile-topbar-mount"></div>
+      <main class="page-container">
+        <div class="page-header">
+          <div class="page-header-copy">
+            <h1>Settings</h1>
+            <p>Customize Midnight Aurora theme, units, notifications, and Google Apps Script backend connection.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <section class="card flex-col gap-4">
+            <h3>Appearance &amp; Theme</h3>
+            <p class="text-sm">Switch seamlessly between Midnight Aurora Dark, Light, or follow your OS automatically.</p>
+            <div class="segmented" style="align-self:flex-start;">
+              <button type="button" data-set-theme="light">Light</button>
+              <button type="button" data-set-theme="dark">Dark (Aurora)</button>
+              <button type="button" data-set-theme="system">System</button>
+            </div>
+            <hr style="border:none;border-top:1px solid var(--border-subtle);" />
+            <h3>Units &amp; Preferences</h3>
+            <div class="flex items-center justify-between">
+              <div><div class="fw-600 text-sm">Measurement System</div><div class="text-xs text-muted">Display weight &amp; lengths in Metric or Imperial</div></div>
+              <select class="form-select" id="unitSelect" style="width:auto;">
+                <option value="metric">Metric (kg, cm)</option>
+                <option value="imperial">Imperial (lb, in)</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="card flex-col gap-4">
+            <h3>Notifications</h3>
+            <label class="flex items-center justify-between">
+              <div><div class="fw-600 text-sm">Meal Reminders</div><div class="text-xs text-muted">Friendly prompts for scheduled meals</div></div>
+              <span class="toggle-switch"><input type="checkbox" id="notifMeals" checked /><span class="toggle-slider"></span></span>
+            </label>
+            <label class="flex items-center justify-between">
+              <div><div class="fw-600 text-sm">Hydration Nudges</div><div class="text-xs text-muted">Gentle alerts to hit daily water goal</div></div>
+              <span class="toggle-switch"><input type="checkbox" id="notifWater" checked /><span class="toggle-slider"></span></span>
+            </label>
+            <label class="flex items-center justify-between">
+              <div><div class="fw-600 text-sm">Weekly Progress Report</div><div class="text-xs text-muted">Summary of macros &amp; weight deltas</div></div>
+              <span class="toggle-switch"><input type="checkbox" id="notifWeekly" checked /><span class="toggle-slider"></span></span>
+            </label>
+          </section>
+
+          <section class="card flex-col gap-4">
+            <h3>Google Apps Script Connection</h3>
+            <p class="text-xs text-muted">Backend `.gs` files are maintained separately in the Google Apps Script editor. Status: <strong id="gasStatus" class="text-teal">Local Demo Mode</strong></p>
+            <div class="form-group">
+              <label class="form-label">Active Spreadsheet Web App URL (configured in <code>js/config.js</code>)</label>
+              <input class="form-input mono text-xs" id="gasUrlDisplay" readonly value="Not connected — using local demo persistence" />
+            </div>
+          </section>
+
+          <section class="card flex-col gap-4">
+            <h3>Data &amp; Account Management</h3>
+            <div class="flex gap-3 flex-wrap">
+              <button type="button" class="btn btn-secondary" id="exportJsonBtn">Export My Data (JSON)</button>
+              <button type="button" class="btn btn-danger" id="resetDemoBtn">Reset Demo Data</button>
+              <a href="login.html" class="btn btn-ghost">Sign Out</a>
+            </div>
+          </section>
+        </div>
+      </main>
+      <div id="app-footer-mount"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    window.NT_UI.mountAppShell('settings');
+    window.NT_THEME.setMode(window.NT_THEME.getMode()); // sync active buttons
+    const state = window.NT_API.loadState();
+
+    document.getElementById('unitSelect').value = state.user.unitSystem || 'metric';
+    document.getElementById('unitSelect').addEventListener('change', async (e) => {
+      await window.NT_API.request('profile.save', { unitSystem: e.target.value });
+      window.NT_UI.toast(`Units switched to ${e.target.value}`, 'success');
+    });
+
+    if (window.NT_API.isLiveGAS()) {
+      document.getElementById('gasStatus').textContent = 'Connected Live';
+      document.getElementById('gasUrlDisplay').value = window.NT_CONFIG.GAS_WEB_APP_URL;
+    }
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(window.NT_API.loadState(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'nutritrack-export.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      window.NT_UI.toast('Exported nutritrack-export.json', 'success');
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      window.NT_API.resetState();
+      window.NT_UI.toast('Demo data reset to defaults!', 'info');
+      setTimeout(() => window.location.reload(), 600);
+    });
+  </script>
+</body>
+</html>

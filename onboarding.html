@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Onboarding Setup — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/pages/public.css" />
+</head>
+<body class="auth-page">
+  <header class="auth-topbar">
+    <a href="dashboard.html" class="brand-link">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a7 7 0 0 1 7 7c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 7-7z"/><path d="M12 7v6M9 10h6"/></svg></div>
+      <span class="brand-text">NutriTrack</span>
+    </a>
+    <a href="dashboard.html" class="btn btn-ghost btn-sm">Skip to Dashboard</a>
+  </header>
+
+  <main class="auth-main">
+    <div class="onboard-wrap fade-up" style="max-width:860px;">
+      <div class="stepper" id="stepper"></div>
+      <section class="card" style="padding:var(--space-8);" id="stepBody"></section>
+      <div class="flex justify-between items-center mt-5">
+        <button type="button" class="btn btn-secondary" id="prevBtn">Back</button>
+        <span class="text-xs text-muted" id="stepCounter">Step 1 of 5</span>
+        <button type="button" class="btn btn-primary" id="nextBtn">Next Step</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="footerMount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/body-type-selector.js"></script>
+  <script>
+    document.getElementById('footerMount').innerHTML = window.NT_UI.renderFooterHTML();
+    const state = window.NT_API.loadState();
+    const latestMs = state.measurements[state.measurements.length - 1] || {};
+    const draft = Object.assign({
+      neckCm: '',
+      waistCm: '',
+      hipsCm: '',
+      chestCm: '',
+      bodyFatSource: 'visual',
+      bodyTypeId: (state.user.gender === 'female' ? 'female_fit' : 'male_fit'),
+      bodyFatEstimate: (state.user.gender === 'female' ? 23 : 15)
+    }, state.user);
+
+    const steps = ['Goal', 'Body Type', 'Lifestyle', 'Dietary Prefs', 'Review'];
+    const params = new URLSearchParams(window.location.search);
+    let current = params.get('step') ? Math.max(0, Math.min(4, Number(params.get('step')) - 1)) : 0;
+
+    function renderStepper() {
+      document.getElementById('stepper').innerHTML = steps.map((name, i) => `
+        <div class="step-pill ${i === current ? 'active' : i < current ? 'done' : ''}">
+          <div class="step-bar"></div>
+          <span class="step-name">${name}</span>
+        </div>
+      `).join('');
+      document.getElementById('stepCounter').textContent = `Step ${current + 1} of ${steps.length}`;
+      document.getElementById('prevBtn').style.visibility = current === 0 ? 'hidden' : 'visible';
+      document.getElementById('nextBtn').textContent = current === 4 ? 'Launch My Plan' : 'Next Step';
+    }
+
+    function renderStep() {
+      renderStepper();
+      const body = document.getElementById('stepBody');
+
+      if (current === 0) {
+        body.innerHTML = `
+          <h1 class="mb-2">What is your primary fitness goal?</h1>
+          <p class="text-sm mb-6">We tailor calorie intake and macro ratios to match your target outcome.</p>
+          <div class="grid grid-2 gap-3 mb-5">
+            ${window.NT_CONFIG.GOALS.map((g) => `
+              <button type="button" class="option-card ${draft.goal === g.id ? 'selected' : ''}" data-goal="${g.id}">
+                <span class="fw-600 text-primary">${g.label}</span>
+                <span class="text-xs text-muted">${g.desc}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="grid grid-2 gap-4">
+            <div class="form-group">
+              <label class="form-label">Target Weight (kg)</label>
+              <input class="form-input num" id="obTargetWeight" type="number" step="0.1" value="${draft.targetWeightKg}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Biological Sex</label>
+              <select class="form-select" id="obGender">
+                <option value="male" ${draft.gender === 'male' ? 'selected' : ''}>Male</option>
+                <option value="female" ${draft.gender === 'female' ? 'selected' : ''}>Female</option>
+              </select>
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('[data-goal]').forEach((el) => el.addEventListener('click', () => {
+          draft.goal = el.dataset.goal;
+          renderStep();
+        }));
+      } else if (current === 1) {
+        const chosen = window.NT_BODY_TYPES.findClosestPreset(draft.gender, draft.bodyTypeId || draft.bodyFatEstimate);
+        if (chosen) {
+          draft.bodyTypeId = chosen.id;
+          draft.bodyFatEstimate = chosen.pct;
+        }
+        body.innerHTML = `
+          <h1 class="mb-2">Body Metrics &amp; Body Fat Estimate</h1>
+          <p class="text-sm mb-5">No measuring tape? Simply pick the avatar below that looks closest to your body right now.</p>
+          <div class="grid grid-3 gap-4 mb-6">
+            <div class="form-group"><label class="form-label">Age</label><input class="form-input num" id="obAge" type="number" value="${draft.age}" /></div>
+            <div class="form-group"><label class="form-label">Height (cm)</label><input class="form-input num" id="obHeight" type="number" value="${draft.heightCm}" /></div>
+            <div class="form-group"><label class="form-label">Weight (kg)</label><input class="form-input num" id="obWeight" type="number" step="0.1" value="${draft.weightKg}" /></div>
+          </div>
+
+          <div class="flex justify-between items-center mb-3 flex-wrap gap-2">
+            <div>
+              <div class="fw-600 text-sm text-primary">Select your closest body type</div>
+              <div class="text-xs text-muted">Selected: <strong id="obBfPickedLabel" class="text-teal">${chosen ? `${chosen.label} (${chosen.range}, ~${chosen.pct}%)` : ''}</strong></div>
+            </div>
+            <div class="segmented" role="group" aria-label="Avatar gender toggle">
+              <button type="button" data-ob-sex="male" class="${draft.gender !== 'female' ? 'active' : ''}">Male</button>
+              <button type="button" data-ob-sex="female" class="${draft.gender === 'female' ? 'active' : ''}">Female</button>
+            </div>
+          </div>
+
+          <div id="obBodyTypeGrid" class="mb-5"></div>
+
+          <details class="bf-optional-tape" ${draft.bodyFatSource === 'navy' ? 'open' : ''}>
+            <summary>
+              <span>I have a measuring tape (optional — enter circumferences for U.S. Navy %)</span>
+              <span class="badge badge-neutral">Optional</span>
+            </summary>
+            <div class="grid grid-4 gap-3">
+              <div class="form-group"><label class="form-label">Neck (cm)</label><input class="form-input num" id="obNeck" type="number" step="0.1" placeholder="Optional" value="${draft.neckCm || ''}" /></div>
+              <div class="form-group"><label class="form-label">Chest (cm)</label><input class="form-input num" id="obChest" type="number" step="0.1" placeholder="Optional" value="${draft.chestCm || ''}" /></div>
+              <div class="form-group"><label class="form-label">Waist (cm)</label><input class="form-input num" id="obWaist" type="number" step="0.1" placeholder="Optional" value="${draft.waistCm || ''}" /></div>
+              <div class="form-group"><label class="form-label">Hips (cm)</label><input class="form-input num" id="obHips" type="number" step="0.1" placeholder="Optional" value="${draft.hipsCm || ''}" /></div>
+            </div>
+            <p class="text-xs text-muted mt-2">If left blank, your visual avatar selection above will be used automatically.</p>
+          </details>
+        `;
+
+        window.NT_BODY_TYPES.renderSelector(document.getElementById('obBodyTypeGrid'), {
+          gender: draft.gender,
+          selectedId: draft.bodyTypeId,
+          onChange: (picked) => {
+            draft.bodyTypeId = picked.id;
+            draft.bodyFatEstimate = picked.pct;
+            draft.bodyFatSource = 'visual';
+            document.getElementById('obBfPickedLabel').textContent = `${picked.label} (${picked.range}, ~${picked.pct}%)`;
+          }
+        });
+
+        body.querySelectorAll('[data-ob-sex]').forEach((b) => {
+          b.addEventListener('click', () => {
+            draft.age = Number(document.getElementById('obAge').value) || draft.age;
+            draft.heightCm = Number(document.getElementById('obHeight').value) || draft.heightCm;
+            draft.weightKg = Number(document.getElementById('obWeight').value) || draft.weightKg;
+            draft.gender = b.dataset.obSex;
+            const nextPreset = window.NT_BODY_TYPES.findClosestPreset(draft.gender, draft.bodyFatEstimate);
+            draft.bodyTypeId = nextPreset.id;
+            draft.bodyFatEstimate = nextPreset.pct;
+            renderStep();
+          });
+        });
+      } else if (current === 2) {
+        body.innerHTML = `
+          <h1 class="mb-2">Activity Level &amp; Lifestyle</h1>
+          <p class="text-sm mb-6">Choose the option that best reflects your average week.</p>
+          <div class="flex-col gap-3">
+            ${window.NT_CONFIG.ACTIVITY_LEVELS.map((a) => `
+              <button type="button" class="option-card ${draft.activityLevel === a.id ? 'selected' : ''}" data-act="${a.id}">
+                <div class="flex justify-between items-center w-full">
+                  <span class="fw-600 text-primary">${a.label}</span>
+                  <span class="badge badge-neutral mono">×${a.factor}</span>
+                </div>
+                <span class="text-xs text-muted">${a.desc}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-act]').forEach((el) => el.addEventListener('click', () => {
+          draft.activityLevel = el.dataset.act;
+          renderStep();
+        }));
+      } else if (current === 3) {
+        body.innerHTML = `
+          <h1 class="mb-2">Dietary Preferences</h1>
+          <p class="text-sm mb-6">Your 7-day meal chart will strictly respect your dietary preference and restrictions.</p>
+          <div class="grid grid-3 gap-3 mb-5">
+            ${window.NT_CONFIG.DIET_TYPES.map((d) => `
+              <button type="button" class="option-card ${draft.dietPref === d.id ? 'selected' : ''}" data-diet="${d.id}">
+                <div class="flex items-center gap-2"><span class="diet-dot ${d.id}"></span><span class="fw-600 text-primary">${d.label}</span></div>
+                <span class="text-xs text-muted">${d.desc}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="grid grid-2 gap-4">
+            <div class="form-group">
+              <label class="form-label">Food Allergies</label>
+              <input class="form-input" id="obAllergies" value="${window.NT_UI.escapeHTML(draft.allergies || '')}" placeholder="e.g. Peanuts, Lactose, None" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Health Conditions</label>
+              <input class="form-input" id="obConditions" value="${window.NT_UI.escapeHTML(draft.healthConditions || '')}" placeholder="e.g. Thyroid, PCOS, None" />
+            </div>
+          </div>
+        `;
+        body.querySelectorAll('[data-diet]').forEach((el) => el.addEventListener('click', () => {
+          draft.dietPref = el.dataset.diet;
+          renderStep();
+        }));
+      } else {
+        const res = window.NT_CALC.calcFullProfile(draft);
+        body.innerHTML = `
+          <h1 class="mb-2">Your Personalized Blueprint</h1>
+          <p class="text-sm mb-6">Review your computed metrics before launching your 7-day diet plan.</p>
+          <div class="grid grid-4 gap-3 mb-5">
+            <div class="kpi-card"><div class="kpi-label">BMI</div><div class="kpi-value">${res.bmi}</div><span class="badge badge-${res.bmiCategory.tone}">${res.bmiCategory.label}</span></div>
+            <div class="kpi-card"><div class="kpi-label">Body Fat %</div><div class="kpi-value">${res.bodyFatPct}%</div><div class="kpi-meta">${res.bodyFatMethod}</div></div>
+            <div class="kpi-card"><div class="kpi-label">BMR</div><div class="kpi-value">${res.bmr}</div><div class="kpi-meta">kcal / day</div></div>
+            <div class="kpi-card"><div class="kpi-label">TDEE</div><div class="kpi-value">${res.tdee}</div><div class="kpi-meta">kcal / day</div></div>
+          </div>
+          <div class="card" style="background:var(--bg-surface-elevated);">
+            <div class="flex justify-between items-center flex-wrap gap-3">
+              <div>
+                <div class="text-xs text-muted">Daily Calorie Target (${res.goal.label})</div>
+                <div class="kpi-value text-teal">${res.targetCalories.toLocaleString()} <span class="kpi-unit">kcal</span></div>
+              </div>
+              <div class="flex gap-4">
+                <div><div class="text-xs text-muted">Protein</div><div class="fw-700 num" style="color:var(--color-protein);">${res.proteinG}g</div></div>
+                <div><div class="text-xs text-muted">Carbs</div><div class="fw-700 num" style="color:var(--color-carbs);">${res.carbsG}g</div></div>
+                <div><div class="text-xs text-muted">Fat</div><div class="fw-700 num" style="color:var(--color-fat);">${res.fatG}g</div></div>
+                <div><div class="text-xs text-muted">Water</div><div class="fw-700 num text-teal">${res.waterGoalMl}ml</div></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function captureCurrentStep() {
+      if (current === 0) {
+        draft.targetWeightKg = Number(document.getElementById('obTargetWeight').value) || draft.targetWeightKg;
+        const newSex = document.getElementById('obGender').value;
+        if (newSex !== draft.gender) {
+          draft.gender = newSex;
+          const p = window.NT_BODY_TYPES.findClosestPreset(newSex, draft.bodyFatEstimate);
+          draft.bodyTypeId = p.id;
+          draft.bodyFatEstimate = p.pct;
+        }
+      } else if (current === 1) {
+        draft.age = Number(document.getElementById('obAge').value) || draft.age;
+        draft.heightCm = Number(document.getElementById('obHeight').value) || draft.heightCm;
+        draft.weightKg = Number(document.getElementById('obWeight').value) || draft.weightKg;
+        const neck = Number(document.getElementById('obNeck').value);
+        const waist = Number(document.getElementById('obWaist').value);
+        const hips = Number(document.getElementById('obHips').value);
+        const chest = Number(document.getElementById('obChest').value);
+        draft.neckCm = neck || '';
+        draft.waistCm = waist || '';
+        draft.hipsCm = hips || '';
+        draft.chestCm = chest || '';
+        if (neck > 0 && waist > 0 && (draft.gender !== 'female' || hips > 0)) {
+          draft.bodyFatSource = 'navy';
+        } else {
+          draft.bodyFatSource = 'visual';
+        }
+      } else if (current === 3) {
+        draft.allergies = document.getElementById('obAllergies').value || 'None';
+        draft.healthConditions = document.getElementById('obConditions').value || 'None';
+      }
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      captureCurrentStep();
+      if (current > 0) { current--; renderStep(); }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', async () => {
+      captureCurrentStep();
+      if (current < 4) {
+        current++;
+        renderStep();
+      } else {
+        const res = window.NT_CALC.calcFullProfile(draft);
+        await window.NT_API.request('profile.save', {
+          goal: draft.goal,
+          targetWeightKg: draft.targetWeightKg,
+          gender: draft.gender,
+          age: draft.age,
+          heightCm: draft.heightCm,
+          weightKg: draft.weightKg,
+          activityLevel: draft.activityLevel,
+          dietPref: draft.dietPref,
+          allergies: draft.allergies,
+          healthConditions: draft.healthConditions,
+          waterGoalMl: res.waterGoalMl,
+          bodyFatSource: draft.bodyFatSource,
+          bodyTypeId: draft.bodyTypeId,
+          bodyFatEstimate: res.bodyFatPct,
+          onboardingComplete: true
+        });
+        await window.NT_API.request('measurements.add', {
+          weightKg: draft.weightKg,
+          neckCm: draft.neckCm || latestMs.neckCm || 38.5,
+          chestCm: draft.chestCm || latestMs.chestCm || 100.4,
+          waistCm: draft.waistCm || latestMs.waistCm || 80.8,
+          hipsCm: draft.hipsCm || latestMs.hipsCm || 95.6,
+          notes: draft.bodyFatSource === 'navy'
+            ? 'Updated via Onboarding (Tape measurements)'
+            : `Updated via Onboarding (${draft.bodyFatEstimate}% visual body type)`
+        });
+        window.location.href = 'dashboard.html';
+      }
+    });
+
+    renderStep();
+  </script>
+</body>
+</html>

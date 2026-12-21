@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/skeleton.css" />
+  <link rel="stylesheet" href="css/pages/public.css" />
+</head>
+<body class="auth-page">
+  <header class="auth-topbar">
+    <a href="index.html" class="brand-link">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a7 7 0 0 1 7 7c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 7-7z"/><path d="M12 7v6M9 10h6"/></svg></div>
+      <span class="brand-text">NutriTrack</span>
+    </a>
+    <button type="button" class="btn btn-secondary btn-sm" id="authThemeBtn">Toggle Theme</button>
+  </header>
+
+  <main class="auth-main fade-up">
+    <section class="auth-card">
+      <h1>Welcome back</h1>
+      <p class="text-sm">Sign in to continue tracking your body composition and daily meals.</p>
+
+      <form class="auth-form" id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="loginEmail">Email Address</label>
+          <input class="form-input" id="loginEmail" type="email" value="arjun.mehta@nutritrack.app" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <div class="flex justify-between items-center">
+            <label class="form-label" for="loginPassword">Password</label>
+            <a href="forgot-password.html" class="text-xs text-accent fw-600">Forgot password?</a>
+          </div>
+          <input class="form-input" id="loginPassword" type="password" value="demo1234" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-full mt-2" id="loginBtn">Sign In to NutriTrack</button>
+      </form>
+
+      <p class="text-sm text-muted mt-6" style="text-align:center;">
+        New to NutriTrack? <a href="register.html" class="text-accent fw-600">Create your account</a>
+      </p>
+    </section>
+  </main>
+
+  <div id="footerMount"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script>
+    document.getElementById('footerMount').innerHTML = window.NT_UI.renderFooterHTML();
+    document.getElementById('authThemeBtn').addEventListener('click', () => {
+      window.NT_THEME.setMode(window.NT_THEME.getEffective() === 'dark' ? 'light' : 'dark');
+    });
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      let errBox = document.getElementById('loginError');
+      if (!errBox) {
+        errBox = document.createElement('div');
+        errBox.id = 'loginError';
+        errBox.className = 'status-banner error mt-4 hidden';
+        document.getElementById('loginForm').prepend(errBox);
+      }
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      try {
+        await window.NT_API.request('auth.login', {
+          email: document.getElementById('loginEmail').value,
+          password: document.getElementById('loginPassword').value
+        });
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        errBox.textContent = err.message || 'Sign in failed. Check your email, password, and GAS deployment.';
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Sign In to NutriTrack';
+      }
+    });
+  </script>
+</body>
+</html>

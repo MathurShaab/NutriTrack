@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nutrition Calculator — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/skeleton.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="app-sidebar-mount"></div>
+    <div class="app-main">
+      <div id="mobile-topbar-mount"></div>
+      <main class="page-container">
+        <div class="page-header">
+          <div class="page-header-copy">
+            <h1>Nutrition Intelligence Calculator</h1>
+            <p>Instant BMI, Body Fat % (by visual body type or optional tape), Mifflin-St Jeor BMR, TDEE, calories &amp; macros.</p>
+          </div>
+          <div class="page-actions">
+            <button type="button" class="btn btn-primary" id="saveTargetsBtn">Save Targets to Profile</button>
+          </div>
+        </div>
+
+        <!-- Visual Body Type / Body Fat % Selector Card -->
+        <section class="card mb-5">
+          <div class="card-header flex-wrap">
+            <div>
+              <div class="card-title">Choose Your Closest Body Type (No Tape Needed)</div>
+              <div class="card-subtitle">Pick where you feel your physique lies — updates body fat %, lean mass, BMR, and macros live.</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="badge badge-teal" id="calcSelectedBfBadge">Visual Selection</span>
+              <div class="segmented" role="group" aria-label="Calculator avatar sex">
+                <button type="button" data-calc-sex="male" id="calcSexMale">Male</button>
+                <button type="button" data-calc-sex="female" id="calcSexFemale">Female</button>
+              </div>
+            </div>
+          </div>
+          <div id="calcBodyTypeGrid"></div>
+        </section>
+
+        <section class="grid grid-asymmetric-rev mb-5">
+          <!-- Input Form -->
+          <div class="card">
+            <h3 class="mb-4">Your Basic Body Inputs</h3>
+            <div class="grid grid-2 gap-4 mb-4">
+              <div class="form-group">
+                <label class="form-label" for="cGender">Biological Sex</label>
+                <select class="form-select" id="cGender">
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cAge">Age (years)</label>
+                <input class="form-input num" id="cAge" type="number" min="13" max="95" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cHeight">Height (cm)</label>
+                <input class="form-input num" id="cHeight" type="number" min="120" max="230" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cWeight">Weight (kg)</label>
+                <input class="form-input num" id="cWeight" type="number" step="0.1" min="30" max="250" />
+              </div>
+            </div>
+
+            <div class="grid grid-2 gap-4 mb-4">
+              <div class="form-group">
+                <label class="form-label" for="cActivity">Activity Level</label>
+                <select class="form-select" id="cActivity"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cGoal">Fitness Goal</label>
+                <select class="form-select" id="cGoal"></select>
+              </div>
+            </div>
+
+            <details class="bf-optional-tape" id="calcTapeDetails">
+              <summary>
+                <span>Have a measuring tape? Optional U.S. Navy inputs</span>
+                <span class="badge badge-neutral">Optional</span>
+              </summary>
+              <div class="grid grid-3 gap-3 mb-2">
+                <div class="form-group">
+                  <label class="form-label" for="cNeck">Neck (cm)</label>
+                  <input class="form-input num" id="cNeck" type="number" step="0.1" placeholder="Optional" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cWaist">Waist (cm)</label>
+                  <input class="form-input num" id="cWaist" type="number" step="0.1" placeholder="Optional" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="cHips">Hips (cm)</label>
+                  <input class="form-input num" id="cHips" type="number" step="0.1" placeholder="Optional" />
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="useTapeBtn">Use Tape Measurements (U.S. Navy)</button>
+            </details>
+          </div>
+
+          <!-- Output Results -->
+          <div class="flex-col gap-5">
+            <div class="grid grid-2 gap-5" id="calcTopCards"></div>
+            <div class="card" id="calcMacroCard"></div>
+          </div>
+        </section>
+
+        <div class="status-banner info">
+          <span><strong>Health Disclaimer:</strong> Visual body-type selections and formula estimates (Mifflin-St Jeor &amp; U.S. Navy) are approximations. Consult a registered dietitian or physician for medical nutrition therapy.</span>
+        </div>
+      </main>
+      <div id="app-footer-mount"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/body-type-selector.js"></script>
+  <script>
+    window.NT_UI.mountAppShell('calculator');
+    const state = window.NT_API.loadState();
+    const u = state.user;
+    const ms = state.measurements[state.measurements.length - 1] || {};
+
+    let bodyFatSource = u.bodyFatSource || 'visual';
+    let bodyTypeId = u.bodyTypeId || (u.gender === 'female' ? 'female_fit' : 'male_fit');
+    let bodyFatEstimate = Number(u.bodyFatEstimate) || (u.gender === 'female' ? 23 : 15);
+
+    document.getElementById('cActivity').innerHTML = window.NT_CONFIG.ACTIVITY_LEVELS.map((a) => `<option value="${a.id}">${a.label} (×${a.factor})</option>`).join('');
+    document.getElementById('cGoal').innerHTML = window.NT_CONFIG.GOALS.map((g) => `<option value="${g.id}">${g.label}</option>`).join('');
+
+    document.getElementById('cGender').value = u.gender;
+    document.getElementById('cAge').value = u.age;
+    document.getElementById('cHeight').value = u.heightCm;
+    document.getElementById('cWeight').value = u.weightKg;
+    document.getElementById('cActivity').value = u.activityLevel;
+    document.getElementById('cGoal').value = u.goal;
+    document.getElementById('cNeck').value = ms.neckCm || '';
+    document.getElementById('cWaist').value = ms.waistCm || '';
+    document.getElementById('cHips').value = ms.hipsCm || '';
+
+    function syncGenderButtons(sex) {
+      document.getElementById('calcSexMale').classList.toggle('active', sex !== 'female');
+      document.getElementById('calcSexFemale').classList.toggle('active', sex === 'female');
+    }
+
+    function renderAvatarSelector() {
+      const sex = document.getElementById('cGender').value;
+      syncGenderButtons(sex);
+      const picked = window.NT_BODY_TYPES.renderSelector(document.getElementById('calcBodyTypeGrid'), {
+        gender: sex,
+        selectedId: bodyTypeId,
+        selectedPct: bodyFatEstimate,
+        onChange: (p) => {
+          bodyTypeId = p.id;
+          bodyFatEstimate = p.pct;
+          bodyFatSource = 'visual';
+          recalculate();
+        }
+      });
+      if (picked) {
+        bodyTypeId = picked.id;
+        bodyFatEstimate = picked.pct;
+      }
+    }
+
+    function readInputs() {
+      return {
+        gender: document.getElementById('cGender').value,
+        age: Number(document.getElementById('cAge').value),
+        heightCm: Number(document.getElementById('cHeight').value),
+        weightKg: Number(document.getElementById('cWeight').value),
+        neckCm: Number(document.getElementById('cNeck').value),
+        waistCm: Number(document.getElementById('cWaist').value),
+        hipsCm: Number(document.getElementById('cHips').value),
+        activityLevel: document.getElementById('cActivity').value,
+        goal: document.getElementById('cGoal').value,
+        bodyFatEstimate,
+        bodyFatSource
+      };
+    }
+
+    function recalculate() {
+      const inp = readInputs();
+      const res = window.NT_CALC.calcFullProfile(inp);
+      const bmiPct = Math.min(100, Math.max(10, ((res.bmi - 14) / (36 - 14)) * 100));
+
+      document.getElementById('calcSelectedBfBadge').textContent = `${res.bodyFatMethod} • ~${res.bodyFatPct}%`;
+
+      document.getElementById('calcTopCards').innerHTML = `
+        <div class="card flex-col items-center justify-center" style="text-align:center;">
+          <div class="flex justify-between items-center w-full mb-3">
+            <span class="card-title">BMI Score</span>
+            <span class="badge badge-${res.bmiCategory.tone}">${res.bmiCategory.label}</span>
+          </div>
+          ${window.NT_UI.renderRing({
+            size: 132, stroke: 12, pct: bmiPct,
+            valueText: res.bmi, labelText: 'kg / m²', tone: ''
+          })}
+          <p class="text-xs text-muted mt-3">Healthy range: ${res.idealMinKg} – ${res.idealMaxKg} kg</p>
+        </div>
+
+        <div class="card flex-col justify-between gap-3">
+          <div>
+            <div class="card-title">Energy &amp; Body Composition</div>
+            <div class="card-subtitle">Mifflin-St Jeor &amp; ${res.bodyFatMethod}</div>
+          </div>
+          <div class="grid grid-2 gap-3">
+            <div style="background:var(--bg-surface-elevated);padding:12px;border-radius:var(--radius-sm);">
+              <div class="text-xs text-muted">Body Fat %</div>
+              <div class="fw-700 num" style="font-size:1.2rem;white-space:nowrap;">${res.bodyFatPct}%</div>
+              <span class="badge badge-${res.bodyFatCategory.tone}">${res.bodyFatCategory.label}</span>
+            </div>
+            <div style="background:var(--bg-surface-elevated);padding:12px;border-radius:var(--radius-sm);">
+              <div class="text-xs text-muted">Lean Mass</div>
+              <div class="fw-700 num" style="font-size:1.15rem;white-space:nowrap;">${res.leanMassKg} <span class="text-xs text-muted fw-500">kg</span></div>
+              <div class="text-xs text-muted">Fat: ${res.fatMassKg} kg</div>
+            </div>
+            <div style="background:var(--bg-surface-elevated);padding:12px;border-radius:var(--radius-sm);">
+              <div class="text-xs text-muted">Resting BMR</div>
+              <div class="fw-700 num" style="font-size:1.2rem;">${res.bmr.toLocaleString()}</div>
+              <div class="text-xs text-muted">kcal / day</div>
+            </div>
+            <div style="background:var(--color-primary-soft);border:1px solid var(--color-primary-border);padding:12px;border-radius:var(--radius-sm);">
+              <div class="text-xs text-accent fw-600">Target Calories</div>
+              <div class="fw-700 num" style="font-size:1.25rem;">${res.targetCalories.toLocaleString()}</div>
+              <div class="text-xs text-muted">TDEE: ${res.tdee.toLocaleString()}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('calcMacroCard').innerHTML = `
+        <div class="card-header">
+          <div><div class="card-title">Daily Macro &amp; Hydration Targets</div><div class="card-subtitle">${res.goal.label} • ${res.goal.desc}</div></div>
+          <span class="badge badge-teal">${res.waterGoalMl} ml / day</span>
+        </div>
+        <div class="grid grid-4 gap-3">
+          <div style="background:var(--bg-surface-elevated);padding:14px;border-radius:var(--radius-md);border-top:3px solid var(--color-protein);">
+            <div class="text-xs text-muted">Protein</div>
+            <div class="kpi-value" style="font-size:1.4rem;">${res.proteinG}g</div>
+            <div class="text-xs text-muted">${Math.round(res.goal.split.p * 100)}% • ${res.proteinG * 4} kcal</div>
+          </div>
+          <div style="background:var(--bg-surface-elevated);padding:14px;border-radius:var(--radius-md);border-top:3px solid var(--color-carbs);">
+            <div class="text-xs text-muted">Carbs</div>
+            <div class="kpi-value" style="font-size:1.4rem;">${res.carbsG}g</div>
+            <div class="text-xs text-muted">${Math.round(res.goal.split.c * 100)}% • ${res.carbsG * 4} kcal</div>
+          </div>
+          <div style="background:var(--bg-surface-elevated);padding:14px;border-radius:var(--radius-md);border-top:3px solid var(--color-fat);">
+            <div class="text-xs text-muted">Fat</div>
+            <div class="kpi-value" style="font-size:1.4rem;">${res.fatG}g</div>
+            <div class="text-xs text-muted">${Math.round(res.goal.split.f * 100)}% • ${res.fatG * 9} kcal</div>
+          </div>
+          <div style="background:var(--bg-surface-elevated);padding:14px;border-radius:var(--radius-md);border-top:3px solid var(--color-success);">
+            <div class="text-xs text-muted">Fiber</div>
+            <div class="kpi-value" style="font-size:1.4rem;">${res.fiberG}g</div>
+            <div class="text-xs text-muted">Optimal gut target</div>
+          </div>
+        </div>
+      `;
+    }
+
+    ['cAge', 'cHeight', 'cWeight', 'cActivity', 'cGoal'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', recalculate);
+      document.getElementById(id).addEventListener('change', recalculate);
+    });
+
+    document.getElementById('cGender').addEventListener('change', () => {
+      const sex = document.getElementById('cGender').value;
+      const p = window.NT_BODY_TYPES.findClosestPreset(sex, bodyFatEstimate);
+      bodyTypeId = p.id;
+      bodyFatEstimate = p.pct;
+      renderAvatarSelector();
+      recalculate();
+    });
+
+    document.querySelectorAll('[data-calc-sex]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.getElementById('cGender').value = b.dataset.calcSex;
+        const p = window.NT_BODY_TYPES.findClosestPreset(b.dataset.calcSex, bodyFatEstimate);
+        bodyTypeId = p.id;
+        bodyFatEstimate = p.pct;
+        renderAvatarSelector();
+        recalculate();
+      });
+    });
+
+    document.getElementById('useTapeBtn').addEventListener('click', () => {
+      const n = Number(document.getElementById('cNeck').value);
+      const w = Number(document.getElementById('cWaist').value);
+      const hi = Number(document.getElementById('cHips').value);
+      const sex = document.getElementById('cGender').value;
+      if (!n || !w || (sex === 'female' && !hi)) {
+        return window.NT_UI.toast('Enter neck & waist (plus hips for female) to use U.S. Navy tape mode', 'warning');
+      }
+      bodyFatSource = 'navy';
+      recalculate();
+      window.NT_UI.toast('Switched to U.S. Navy tape formula!', 'success');
+    });
+
+    document.getElementById('saveTargetsBtn').addEventListener('click', async () => {
+      const inp = readInputs();
+      const res = window.NT_CALC.calcFullProfile(inp);
+      await window.NT_API.request('profile.save', {
+        gender: inp.gender, age: inp.age, heightCm: inp.heightCm, weightKg: inp.weightKg,
+        activityLevel: inp.activityLevel, goal: inp.goal, waterGoalMl: res.waterGoalMl,
+        bodyFatSource, bodyTypeId, bodyFatEstimate: res.bodyFatPct
+      });
+      await window.NT_API.request('measurements.add', {
+        weightKg: inp.weightKg,
+        neckCm: inp.neckCm || ms.neckCm || '',
+        waistCm: inp.waistCm || ms.waistCm || '',
+        hipsCm: inp.hipsCm || ms.hipsCm || '',
+        notes: bodyFatSource === 'navy'
+          ? 'Saved from Calculator (U.S. Navy tape)'
+          : `Saved from Calculator (~${res.bodyFatPct}% visual body type)`
+      });
+      window.NT_UI.toast('Targets & body type saved to your profile!', 'success');
+    });
+
+    renderAvatarSelector();
+    recalculate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Water Tracker — NutriTrack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/skeleton.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="app-sidebar-mount"></div>
+    <div class="app-main">
+      <div id="mobile-topbar-mount"></div>
+      <main class="page-container">
+        <div class="page-header">
+          <div class="page-header-copy">
+            <h1>Water Tracker</h1>
+            <p>Stay hydrated consistently throughout the day to support metabolism and recovery.</p>
+          </div>
+          <div class="page-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="editGoalBtn">Edit Daily Goal</button>
+          </div>
+        </div>
+
+        <section class="card mb-5 fade-up" id="waterHeroCard"></section>
+
+        <section class="grid grid-asymmetric">
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">Today's Hydration Log</div><div class="card-subtitle">Tap remove to undo an accidental entry</div></div>
+            </div>
+            <div id="waterLogList" class="flex-col gap-2"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">7-Day Hydration History</div><div class="card-subtitle">Daily intake in liters / ml</div></div>
+            </div>
+            <div id="waterChart"></div>
+          </div>
+        </section>
+      </main>
+      <div id="app-footer-mount"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/charts.js"></script>
+  <script>
+    window.NT_UI.mountAppShell('water-tracker');
+    let appState = window.NT_API.loadState();
+
+    function render() {
+      const today = window.NT_SEED.TODAY;
+      const goal = appState.user.waterGoalMl || 3000;
+      const todayLogs = appState.waterLogs.filter((w) => w.date === today);
+      const total = todayLogs.reduce((s, w) => s + Number(w.amountMl), 0);
+      const pct = Math.min(100, Math.round((total / goal) * 100));
+      const rem = Math.max(0, goal - total);
+
+      document.getElementById('waterHeroCard').innerHTML = `
+        <div class="flex justify-between items-baseline flex-wrap gap-3 mb-3">
+          <div class="kpi-value" style="font-size:2.1rem;">${total.toLocaleString()} <span class="kpi-unit">/ ${goal.toLocaleString()} ml</span></div>
+          <span class="badge badge-${rem === 0 ? 'success-solid' : 'teal'}" style="font-size:12px;padding:5px 12px;">${rem === 0 ? 'Daily Goal Reached!' : rem.toLocaleString() + ' ml remaining'}</span>
+        </div>
+        <div class="progress-track lg mb-5"><div class="progress-fill teal" style="width:${pct}%;"></div></div>
+        <div class="grid grid-4 gap-3">
+          <button type="button" class="btn btn-secondary" data-add="250">+ 250 ml (Glass)</button>
+          <button type="button" class="btn btn-secondary" data-add="500">+ 500 ml (Bottle)</button>
+          <button type="button" class="btn btn-secondary" data-add="750">+ 750 ml (Shaker)</button>
+          <form id="customWaterForm" class="flex gap-2">
+            <input type="number" class="form-input num" id="customMl" placeholder="Custom ml" min="50" max="2000" />
+            <button type="submit" class="btn btn-primary">Add</button>
+          </form>
+        </div>
+      `;
+
+      document.querySelectorAll('[data-add]').forEach((b) => {
+        b.addEventListener('click', () => logWater(Number(b.dataset.add)));
+      });
+      document.getElementById('customWaterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ml = Number(document.getElementById('customMl').value);
+        if (!ml || ml < 50) return window.NT_UI.toast('Enter at least 50 ml', 'warning');
+        logWater(ml, 'Custom entry');
+      });
+
+      const listEl = document.getElementById('waterLogList');
+      if (!todayLogs.length) {
+        listEl.innerHTML = `<div class="empty-state"><p>No water logged today yet. Start with a 250 ml glass!</p></div>`;
+      } else {
+        listEl.innerHTML = [...todayLogs].reverse().map((w) => `
+          <div class="flex items-center justify-between gap-3" style="background:var(--bg-surface-elevated);padding:10px 14px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);">
+            <div>
+              <div class="fw-600 text-sm num text-teal">+${w.amountMl} ml</div>
+              <div class="text-xs text-muted">${w.time} • ${window.NT_UI.escapeHTML(w.note || 'Hydration')}</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm text-danger" data-del-w="${w.id}">Undo</button>
+          </div>
+        `).join('');
+        listEl.querySelectorAll('[data-del-w]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const res = await window.NT_API.request('water.delete', { id: btn.dataset.delW });
+            appState.waterLogs = res.waterLogs;
+            render();
+          });
+        });
+      }
+
+      const teal = getComputedStyle(document.documentElement).getPropertyValue('--color-secondary').trim();
+      window.NT_CHARTS.renderStackedBarChart(document.getElementById('waterChart'), {
+        labels: ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Today'],
+        segments: [{ label: 'Water', color: teal, values: [2600, 3000, 2400, 3100, 2800, 2950, total] }],
+        height: 220
+      });
+    }
+
+    async function logWater(amountMl, note) {
+      const res = await window.NT_API.request('water.add', { amountMl, note });
+      appState.waterLogs = res.waterLogs;
+      window.NT_UI.toast(`Added +${amountMl} ml!`, 'success');
+      render();
+    }
+
+    document.getElementById('editGoalBtn').addEventListener('click', () => {
+      window.NT_UI.openModal({
+        title: 'Daily Water Goal',
+        bodyHTML: `<div class="form-group"><label class="form-label">Target Intake (ml)</label><input id="goalMlInput" type="number" step="100" min="1000" max="6000" class="form-input num" value="${appState.user.waterGoalMl}" /></div>`,
+        footerHTML: `<button type="button" class="btn btn-secondary" data-close-modal>Cancel</button><button type="button" class="btn btn-primary" id="saveGoalBtn">Save Goal</button>`
+      });
+      document.getElementById('saveGoalBtn').addEventListener('click', async () => {
+        const g = Number(document.getElementById('goalMlInput').value);
+        if (g >= 1000) {
+          const res = await window.NT_API.request('profile.save', { waterGoalMl: g });
+          appState.user = res.user;
+          window.NT_UI.closeModal();
+          window.NT_UI.toast('Hydration goal updated!', 'success');
+          render();
+        }
+      });
+    });
+
+    window.addEventListener('nt:themechange', render);
+    render();
+  </script>
+</body>
+</html>

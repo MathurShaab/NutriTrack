@@ -1,0 +1,222 @@
+/* ==========================================================================
+   NutriTrack — Midnight Aurora Design Tokens
+   Sampled directly from the Google Stitch Design System & Main Dashboard
+   Supports instant Adaptive Dark / Light themes via [data-theme]
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Type Scale */
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.8125rem;    /* 13px */
+  --text-base: 0.875rem;   /* 14px */
+  --text-md: 0.9375rem;    /* 15px */
+  --text-lg: 1.0625rem;    /* 17px */
+  --text-xl: 1.25rem;      /* 20px */
+  --text-2xl: 1.5rem;      /* 24px */
+  --text-3xl: 1.875rem;    /* 30px */
+  --text-4xl: 2.5rem;      /* 40px */
+  --text-5xl: 3.125rem;    /* 50px */
+
+  /* Font Weights */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Layout Dimensions */
+  --sidebar-width: 248px;
+  --sidebar-collapsed: 72px;
+  --topbar-height: 64px;
+  --container-max: 1380px;
+
+  /* Shape / Border Radius (Material Design 3 inspired) */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.3, 0, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 400ms;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-sidebar: 40;
+  --z-topbar: 30;
+  --z-popover: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+
+  /* Fixed Brand Constants (shared reference) */
+  --brand-violet: #7255c9;
+  --brand-lavender: #a78bfa;
+  --brand-violet-soft: #9273dd;
+  --brand-teal-deep: #138f85;
+  --brand-teal: #62d6c5;
+  --brand-mint: #64d4a4;
+  --brand-emerald: #198a61;
+  --brand-amber: #a76b19;
+  --brand-amber-bright: #e09f3e;
+  --brand-rose: #c34d62;
+  --brand-rose-bright: #f47285;
+}
+
+/* ---------- Midnight Aurora — Dark Theme (Default) ---------- */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #101824;
+  --bg-sidebar: #141c28;
+  --bg-surface: #182030;
+  --bg-surface-elevated: #1c2434;
+  --bg-surface-hover: #242c40;
+  --bg-input: #141c28;
+  --bg-glass: rgba(24, 32, 48, 0.82);
+
+  --aurora-ambient:
+    radial-gradient(600px circle at 12% 8%, rgba(167, 139, 250, 0.08), transparent 60%),
+    radial-gradient(560px circle at 88% 12%, rgba(98, 214, 197, 0.07), transparent 58%);
+
+  --text-primary: #f3f4f8;
+  --text-secondary: #a6b0c3;
+  --text-muted: #76829a;
+  --text-on-primary: #111827;
+  --text-on-success: #0b261b;
+  --text-inverse: #111827;
+
+  --border-subtle: rgba(167, 180, 210, 0.11);
+  --border-default: rgba(167, 180, 210, 0.18);
+  --border-strong: #292b45;
+  --border-focus: #a78bfa;
+
+  --color-primary: #a78bfa;
+  --color-primary-hover: #b69ffc;
+  --color-primary-active: #9273dd;
+  --color-primary-soft: rgba(167, 139, 250, 0.14);
+  --color-primary-border: rgba(167, 139, 250, 0.42);
+
+  --color-secondary: #62d6c5;
+  --color-secondary-hover: #7de1d2;
+  --color-secondary-soft: rgba(98, 214, 197, 0.14);
+
+  --color-success: #64d4a4;
+  --color-success-soft: rgba(100, 212, 164, 0.15);
+  --color-success-text: #7ee3b8;
+
+  --color-warning: #e09f3e;
+  --color-warning-soft: rgba(224, 159, 62, 0.15);
+
+  --color-danger: #f47285;
+  --color-danger-soft: rgba(195, 77, 98, 0.2);
+
+  /* Macro & Diet Semantics */
+  --color-protein: #a78bfa;
+  --color-carbs: #62d6c5;
+  --color-fat: #e09f3e;
+  --color-water: #62d6c5;
+  --color-diet-veg: #64d4a4;
+  --color-diet-egg: #e09f3e;
+  --color-diet-nonveg: #f47285;
+
+  /* Elevation */
+  --shadow-sm: 0 2px 6px rgba(5, 10, 18, 0.28);
+  --shadow-md: 0 8px 24px rgba(5, 10, 18, 0.36);
+  --shadow-lg: 0 18px 48px rgba(4, 8, 16, 0.5);
+  --shadow-glow-primary: 0 0 0 1px rgba(167, 139, 250, 0.35), 0 8px 26px rgba(167, 139, 250, 0.18);
+
+  /* Skeleton Shimmer (YouTube style dark) */
+  --skeleton-base: #1c2434;
+  --skeleton-highlight: #2a3449;
+}
+
+/* ---------- Adaptive Light Theme (from Design System Sheet) ---------- */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #faf8ff;
+  --bg-sidebar: #eae7f2;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f5f3fa;
+  --bg-surface-hover: #ebe7f5;
+  --bg-input: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.88);
+
+  --aurora-ambient:
+    radial-gradient(600px circle at 10% 6%, rgba(114, 85, 201, 0.08), transparent 60%),
+    radial-gradient(560px circle at 92% 10%, rgba(19, 143, 133, 0.07), transparent 58%);
+
+  --text-primary: #111827;
+  --text-secondary: #434963;
+  --text-muted: #6c738a;
+  --text-on-primary: #ffffff;
+  --text-on-success: #ffffff;
+  --text-inverse: #f3f4f8;
+
+  --border-subtle: rgba(41, 43, 69, 0.09);
+  --border-default: #e1dde9;
+  --border-strong: #cec8dc;
+  --border-focus: #7255c9;
+
+  --color-primary: #7255c9;
+  --color-primary-hover: #6246b6;
+  --color-primary-active: #5439a3;
+  --color-primary-soft: rgba(114, 85, 201, 0.11);
+  --color-primary-border: rgba(114, 85, 201, 0.38);
+
+  --color-secondary: #138f85;
+  --color-secondary-hover: #0f7870;
+  --color-secondary-soft: rgba(19, 143, 133, 0.12);
+
+  --color-success: #198a61;
+  --color-success-soft: rgba(25, 138, 97, 0.12);
+  --color-success-text: #14704f;
+
+  --color-warning: #a76b19;
+  --color-warning-soft: rgba(167, 107, 25, 0.12);
+
+  --color-danger: #c34d62;
+  --color-danger-soft: rgba(195, 77, 98, 0.12);
+
+  /* Macro & Diet Semantics */
+  --color-protein: #7255c9;
+  --color-carbs: #138f85;
+  --color-fat: #a76b19;
+  --color-water: #138f85;
+  --color-diet-veg: #198a61;
+  --color-diet-egg: #a76b19;
+  --color-diet-nonveg: #c34d62;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-md: 0 6px 20px rgba(41, 43, 69, 0.08);
+  --shadow-lg: 0 16px 40px rgba(41, 43, 69, 0.12);
+  --shadow-glow-primary: 0 0 0 1px rgba(114, 85, 201, 0.28), 0 8px 22px rgba(114, 85, 201, 0.14);
+
+  /* Skeleton Shimmer (YouTube style light) */
+  --skeleton-base: #e9e6f0;
+  --skeleton-highlight: #f7f6fb;
+}
